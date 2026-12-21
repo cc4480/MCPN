@@ -1,9 +1,9 @@
 # Contributing
 
-Status: draft, private review. License not decided yet, so no
-contribution terms are granted or accepted by this file alone.
-Wait for the author license decision before submitting code for
-public release.
+Status: draft, private review. Licensed under the Apache License,
+Version 2.0. See LICENSE and NOTICE. Unless you explicitly state
+otherwise, any contribution intentionally submitted for inclusion in
+this work is under the terms of that license, per Section 5.
 
 ## Ground rules
 

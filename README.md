@@ -3,8 +3,8 @@
 MCP Nexus. Early protocol by Carlos Alejandro Cuellar, before MCP3.
 
 Status: draft release candidate. Private review only. Not published.
-License: not decided yet. No license is granted by this folder.
-See LICENSE-DECISION-PENDING.md.
+License: Apache License, Version 2.0. See LICENSE and NOTICE.
+Copyright 2026 Carlos Alejandro Cuellar.
 
 ## What it is
 
@@ -104,14 +104,19 @@ self-skip without it. Neither limit is hidden. See UPGRADES.md.
 
 These stay with the author. Nothing here silently decides them:
 
-1. License: MIT, Apache 2.0, or another choice.
-2. AUTH_RESULT message type: auth replies travel on AUTH today.
-3. Request-correlation IDs: no correlation field is specified today.
-4. Normative payload cap: the implementation enforces 1 MiB, the
+1. AUTH_RESULT message type: auth replies travel on AUTH today.
+2. Request-correlation IDs: no correlation field is specified today.
+3. Normative payload cap: the implementation enforces 1 MiB, the
    document sets no spec-level cap today.
-5. Public name is MCPN. Full name MCP Nexus.
+4. Public name is MCPN. Full name MCP Nexus.
 
 ## Security
 
 See SECURITY.md. Report issues privately to the author until a public
 security contact is decided.
+
+## License
+
+Licensed under the Apache License, Version 2.0. See LICENSE for the
+full text and NOTICE for attribution.
+Copyright 2026 Carlos Alejandro Cuellar.

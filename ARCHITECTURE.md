@@ -86,4 +86,4 @@ and are retracted in the revised reference. Publish revised only.
 - MCP3 hardened gate, receipts, delegation, budgets: private.
 - Resources and prompts: planned.
 - Rust proxy: separate tree, binary not included.
-- License: not decided. See LICENSE-DECISION-PENDING.md.
+- License: Apache License, Version 2.0. See LICENSE and NOTICE.
