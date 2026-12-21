@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP-N (Nexus Protocol) — Complete Technical Reference</title>
+<style>
+  :root {
+    --bg: #0b0d12;
+    --panel: #111520;
+    --panel-2: #161c28;
+    --border: #1f2937;
+    --text: #e5e7eb;
+    --muted: #9ca3af;
+    --accent: #38bdf8;
+    --accent-2: #818cf8;
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --err: #f87171;
+    --code-bg: #0b0f18;
+    --font: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--font); }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: linear-gradient(to bottom, rgba(11,13,18,.95), rgba(11,13,18,.6), transparent);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex; gap: 18px; align-items: center; justify-content: space-between;
+  }
+  header .brand { display: flex; align-items: center; gap: 12px; }
+  header .logo {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display: grid; place-items: center; font-weight: 800; color: #0b0d12;
+  }
+  header h1 { font-size: 16px; margin: 0; letter-spacing: .3px; }
+  header .meta { font-size: 12px; color: var(--muted); }
+  nav { display: flex; gap: 10px; flex-wrap: wrap; }
+  nav a { font-size: 12px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); }
+  nav a:hover { color: var(--text); border-color: #374151; text-decoration: none; }
+  main { display: grid; grid-template-columns: 280px 1fr; gap: 0; min-height: calc(100vh - 60px); }
+  .toc {
+    position: sticky; top: 60px; height: calc(100vh - 60px); overflow: auto;
+    border-right: 1px solid var(--border); padding: 20px 16px;
+    background: var(--panel);
+  }
+  .toc h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 0 0 8px; }
+  .toc ul { list-style: none; padding: 0; margin: 0 0 14px; }
+  .toc li { margin: 0; }
+  .toc a { display: block; padding: 5px 8px; font-size: 13px; color: var(--muted); border-left: 2px solid transparent; }
+  .toc a:hover { color: var(--text); text-decoration: none; border-left-color: #374151; }
+  .toc a.active { color: var(--accent); border-left-color: var(--accent); }
+  .content { padding: 28px 32px 80px; max-width: 960px; }
+  section { margin-bottom: 48px; scroll-margin-top: 72px; }
+  h2 { font-size: 26px; margin: 0 0 14px; letter-spacing: -.2px; }
+  h3 { font-size: 18px; margin: 26px 0 10px; color: #f3f4f6; }
+  h4 { font-size: 14px; margin: 18px 0 8px; color: #cbd5e1; text-transform: uppercase; letter-spacing: .08em; }
+  p { line-height: 1.65; color: #cbd5e1; margin: 0 0 14px; }
+  ul, ol { padding-left: 22px; color: #cbd5e1; }
+  li { margin: 6px 0; line-height: 1.55; }
+  .callout {
+    border-left: 3px solid var(--accent); background: var(--panel); padding: 12px 14px;
+    border-radius: 0 8px 8px 0; margin: 14px 0; font-size: 14px;
+  }
+  .callout.warn { border-left-color: var(--warn); }
+  .callout.err { border-left-color: var(--err); }
+  .callout.ok { border-left-color: var(--ok); }
+  pre, code {
+    font-family: var(--mono); font-size: 13px; background: var(--code-bg);
+    border: 1px solid var(--border); border-radius: 8px;
+  }
+  pre { padding: 14px 16px; overflow-x: auto; line-height: 1.55; }
+  code { padding: 2px 6px; }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+  tr:hover td { background: var(--panel-2); }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .card h5 { margin: 0 0 6px; font-size: 13px; color: var(--accent); }
+  .card p { margin: 0; font-size: 13px; color: var(--muted); }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; border: 1px solid var(--border); color: var(--muted); }
+  .tag.ok { color: var(--ok); border-color: #065f46; background: #022c22; }
+  .tag.warn { color: var(--warn); border-color: #78350f; background: #1c0f02; }
+  .tag.err { color: var(--err); border-color: #7f1d1d; background: #1c0505; }
+  .diagram {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 16px; font-family: var(--mono); font-size: 12px; color: #a5b4fc;
+    overflow-x: auto; white-space: pre;
+  }
+  hr { border: none; border-top: 1px solid var(--border); margin: 28px 0; }
+  footer { color: var(--muted); font-size: 12px; padding: 20px 32px; border-top: 1px solid var(--border); }
+  @media (max-width: 980px) {
+    main { grid-template-columns: 1fr; }
+    .toc { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">N</div>
+    <div>
+      <h1>MCP-N (Nexus Protocol)</h1>
+      <div class="meta">Complete Technical Reference • Revised edition, reconciled with the shipped implementation (MCP-N v2 code) • 2026-11-02</div>
+    </div>
+  </div>
+  <nav>
+    <a href="#overview">Overview</a>
+    <a href="#spec">Protocol</a>
+    <a href="#security">Security</a>
+    <a href="#implementation">Implementation</a>
+    <a href="#testing">Testing</a>
+    <a href="#deployment">Deployment</a>
+    <a href="#migration">Migration</a>
+    <a href="#hardening">Hardening</a>
+    <a href="#roadmap">Roadmap</a>
+    <a href="#primitive-separation">Primitives</a>
+    <a href="#wire-rationale">Wire Rationale</a>
+    <a href="#alternatives">Alternatives</a>
+    <a href="#adoption">Adoption</a>
+    <a href="#decision-matrix">Decision Matrix</a>
+  </nav>
+</header>
+
+<main>
+  <aside class="toc">
+    <h3>Contents</h3>
+    <ul>
+      <li><a href="#overview">Overview</a></li>
+      <li><a href="#problems">Problems in Current MCP</a></li>
+      <li><a href="#goals">Design Goals</a></li>
+      <li><a href="#spec">Protocol Specification</a></li>
+      <li><a href="#framing">Wire Framing</a></li>
+      <li><a href="#messages">Message Types</a></li>
+      <li><a href="#state">Connection State Machine</a></li>
+      <li><a href="#capabilities">Capability Model</a></li>
+      <li><a href="#tool-schema">Tool Schema Fetch Protocol</a></li>
+      <li><a href="#primitive-separation">Primitive Separation</a></li>
+      <li><a href="#wire-rationale">Wire Format Rationale</a></li>
+      <li><a href="#security">Security Model</a></li>
+      <li><a href="#threat-model">Threat Model</a></li>
+      <li><a href="#implementation">Reference Implementation</a></li>
+      <li><a href="#testing">Verified Tests</a></li>
+      <li><a href="#performance">Performance & Economics</a></li>
+      <li><a href="#deployment">Deployment Topologies</a></li>
+      <li><a href="#observability">Observability</a></li>
+      <li><a href="#errors">Error Handling</a></li>
+      <li><a href="#migration">Migration Guide</a></li>
+      <li><a href="#comparison">Comparison: MCP vs MCP-N</a></li>
+      <li><a href="#alternatives">Alternative Designs</a></li>
+      <li><a href="#adoption">Adoption vs Purity</a></li>
+      <li><a href="#decision-matrix">Decision Matrix</a></li>
+      <li><a href="#hardening">Production Hardening</a></li>
+      <li><a href="#roadmap">Roadmap</a></li>
+      <li><a href="#conclusion">Conclusion</a></li>
+    </ul>
+  </aside>
+
+  <div class="content">
+    <section id="revision-note">
+      <h2>Revision Note (2026-11-02)</h2>
+      <div class="callout warn"><strong>This edition was reconciled against the shipped implementation on 2026-11-02.</strong> The original v1.0 draft described an HMAC-SHA256 shared-secret design that the shipped code never implemented: the code in <code>c:\Users\Cho-zen\mcp2\</code> self-identifies as <strong>MCP-N v2</strong> and uses Ed25519 client keypairs, a <code>clients.json</code> public-key registry, and server-signed capability tokens. This edition describes the protocol <em>as implemented</em>: the auth model, file layout, embedded listings, test evidence, and economics figures were regenerated or re-derived from the shipped files and a live run of the shipped code. Design additions that are <strong>not</strong> implemented and are pending the author's decision — a dedicated <code>AUTH_RESULT</code> message type (auth replies currently travel on the <code>AUTH</code> type), request-correlation IDs, and a normative (spec-level) payload cap — are flagged where relevant rather than specified here.</div>
+    </section>
+    <section id="overview">
+      <h2>Overview</h2>
+      <p>MCP-N (Nexus Protocol) is a next-generation replacement for the Model Context Protocol (MCP). It addresses the core scaling, accuracy, security, and efficiency problems that emerge when an agent connects many external tool servers. Instead of broadcasting every tool definition into the model context up front, MCP-N uses progressive disclosure, binary framing, and a stateless scoped-auth model. The result is a protocol that feels like modern API infrastructure rather than a broadcast text channel.</p>
+      <div class="grid-3">
+        <div class="card"><h5>Token Efficiency</h5><p>The capability index costs roughly 110 bytes per tool (about 4.3 KB for a 40-tool server). Full tool schemas are fetched only when needed, cutting tool-context tokens by roughly 83–88% in the worked example (see Performance &amp; Economics).</p></div>
+        <div class="card"><h5>Accuracy</h5><p>Progressive disclosure lets the client expand only the handful of tools relevant to the current turn (3–5 in typical usage), instead of every definition the server offers.</p></div>
+        <div class="card"><h5>Security</h5><p>Clients authenticate with Ed25519 keypairs; the server issues a short-lived, server-signed capability token with explicit scopes. Stateless verification; no sessions, no sticky routing.</p></div>
+      </div>
+    </section>
+
+    <section id="problems">
+      <h2>Problems in Current MCP</h2>
+      <p>The recent MCP upgrade improved tool loading via “defer + search” and removed session IDs. Those fixes are necessary but insufficient at scale. The remaining issues are structural:</p>
+      <table>
+        <tr><th>Problem</th><th>Current MCP / Upgrade</th><th>Impact</th></tr>
+        <tr><td>Tool metadata flood</td><td>Hundreds of tool definitions pushed into context up front. “Defer + search” still expands many definitions into the prompt.</td><td>Token cost dominates; context fills before any real work happens.</td></tr>
+        <tr><td>Accuracy degradation</td><td>Model must choose among 30–50+ tools in a single prompt.</td><td>Similar tool names compete; wrong-tool selection rises sharply.</td></tr>
+        <tr><td>Auth model</td><td>Implicit trust on stdio; ad hoc on HTTP/SSE.</td><td>No uniform scoped credentials, hard to audit or rotate.</td></tr>
+        <tr><td>Transport overhead</td><td>JSON-RPC 2.0 envelopes on stdio/SSE/HTTP.</td><td>Verbose; no bidirectional stream; hard to multiplex.</td></tr>
+        <tr><td>Session / scaling</td><td>Sticky sessions for session IDs (legacy; removed in the current upgrade); serverless awkward.</td><td>Shared DB or sticky routing required on legacy deployments; breaks autoscaling.</td></tr>
+        <tr><td>Capability model</td><td>Tools, resources, prompts are separate namespaces with no unified access control.</td><td>Cannot express “this client may list but not invoke” uniformly.</td></tr>
+        <tr><td>Routing</td><td>No per-method metadata in the request envelope.</td><td>Load balancer must inspect JSON body to rate-limit or route.</td></tr>
+      </table>
+    </section>
+
+    <section id="goals">
+      <h2>Design Goals</h2>
+      <ol>
+        <li><strong>Token efficiency</strong> — minimize context-window usage; fetch only what is needed.</li>
+        <li><strong>Accuracy</strong> — bound the number of visible tools per turn.</li>
+        <li><strong>Security</strong> — explicit identity, scoped capabilities, stateless verification.</li>
+        <li><strong>Scalability</strong> — horizontal scale, serverless-friendly, no session state.</li>
+        <li><strong>Simplicity</strong> — binary framing, minimal message types, clear state machine.</li>
+        <li><strong>Observability</strong> — structured logs, metrics, and traces without extra instrumentation.</li>
+        <li><strong>Interop</strong> — bridges to existing MCP servers where possible; migration path is explicit.</li>
+      </ol>
+    </section>
+
+    <section id="spec">
+      <h2>Protocol Specification</h2>
+      <h3 id="framing">Wire Framing</h3>
+      <p>Each message on the stream:</p>
+      <pre>+----------+----------------+------------------+
+| uint32   | byte           | bytes            |
+| (length) | (type)         | (payload)        |
++----------+----------------+------------------+</pre>
+      <ul>
+        <li><strong>Length</strong>: payload length in bytes, little-endian uint32 (0 – 4 GiB).</li>
+        <li><strong>Type</strong>: one byte, message type code.</li>
+        <li><strong>Payload</strong>: UTF-8 JSON. No binary payloads in v1.</li>
+        <li><strong>Maximum size (implementation)</strong>: this v1.0 document sets no normative payload cap. The reference implementation enforces a maximum message size of 1 MiB (<code>MAX_MESSAGE_SIZE</code> in <code>protocol.py</code>) on encode and on both decode paths, and rejects larger messages with a <code>ProtocolError</code>. A normative spec-level cap is pending the author's decision.</li>
+      </ul>
+      <div class="callout ok">Design note: The 5-byte fixed header is intentional. It keeps framing deterministic for streaming parsers and makes length-prefixing trivial in kernel-space TCP stacks.</div>
+
+      <h3 id="messages">Message Types</h3>
+      <table>
+        <tr><th>Type</th><th>Hex</th><th>Direction</th><th>Purpose</th></tr>
+        <tr><td><code>HELLO</code></td><td>0x01</td><td>C → S</td><td>Open connection; send identity, protocol version</td></tr>
+        <tr><td><code>AUTH</code></td><td>0x02</td><td>C → S</td><td>Send credential to exchange for a capability token</td></tr>
+        <tr><td><code>CAPS</code></td><td>0x03</td><td>C → S</td><td>Request the capability index</td></tr>
+        <tr><td><code>CAPS_RESULT</code></td><td>0x04</td><td>S → C</td><td>Return capability index (names + descriptions + scopes)</td></tr>
+        <tr><td><code>TOOL_CALL</code></td><td>0x05</td><td>C → S</td><td>Execute a named tool with arguments</td></tr>
+        <tr><td><code>TOOL_RESULT</code></td><td>0x06</td><td>S → C</td><td>Return tool result or structured error</td></tr>
+        <tr><td><code>PING</code></td><td>0x07</td><td>C ↔ S</td><td>Keepalive</td></tr>
+        <tr><td><code>PONG</code></td><td>0x08</td><td>C ↔ S</td><td>Keepalive reply</td></tr>
+        <tr><td><code>TOOL_DEF</code></td><td>0x09</td><td>C → S</td><td>Request the full JSON Schema for a named tool (see Tool Schema Fetch Protocol)</td></tr>
+        <tr><td><code>TOOL_DEF_RESULT</code></td><td>0x0A</td><td>S → C</td><td>Return the tool schema or a structured error</td></tr>
+      </table>
+      <p>Auth replies (success with the issued token, or failure) are carried on the <code>AUTH</code> message type itself; there is no separate <code>AUTH_RESULT</code> type. Adding one is a design decision pending the author.</p>
+
+      <h3 id="state">Connection State Machine</h3>
+      <pre>Client                           Server
+  |--- HELLO --------------------->|
+  |<-- AUTH (ok/capability token) --|
+  |--- CAPS ---------------------->|
+  |<-- CAPS_RESULT -----------------|
+  |--- TOOL_CALL ------------------>|
+  |<-- TOOL_RESULT -----------------|
+  |--- PING ----------------------->|
+  |<-- PONG ------------------------|</pre>
+      <p>Only <strong>HELLO</strong> and <strong>AUTH</strong> are required before normal operation. After that, any valid message may be sent in any order. The server may send <code>PONG</code> unprompted if it needs to probe liveness.</p>
+
+      <h3 id="ordering">Ordering Guarantees</h3>
+      <p>MCP-N makes <strong>no global ordering guarantee</strong> across message types or connections:</p>
+      <ul>
+        <li>After the <code>HELLO</code> → <code>AUTH</code> handshake, any valid message may be sent in any order.</li>
+        <li>The server MAY send <code>PONG</code> unprompted at any time after AUTH completes.</li>
+        <li>Concurrent connections are independent: messages on connection A and connection B may be processed in any interleaving. Implementations MUST NOT assume that a <code>TOOL_CALL</code> on connection A precedes one on connection B just because its TCP packet arrived first.</li>
+        <li>Within a single connection, the server processes messages in stream-read order (FIFO). The client MAY pipeline <code>TOOL_CALL</code> requests; responses arrive in the same order as the requests.</li>
+      </ul>
+      <p>If ordering matters to the caller (e.g. a second call must not start until the first completes), the client MUST enforce that at the application layer. The protocol does not provide sequence numbers or idempotency keys in v1.</p>
+
+      <h3 id="capabilities">Capability Model</h3>
+      <p>Every capability is a scoped action. Canonical form:</p>
+      <pre>&lt;namespace&gt;:&lt;resource-type&gt;:&lt;action&gt;</pre>
+      <table>
+        <tr><th>Scope</th><th>Meaning</th></tr>
+        <tr><td><code>mcp:tools:invoke</code></td><td>Execute a tool</td></tr>
+        <tr><td><code>mcp:tools:list</code></td><td>List available tools</td></tr>
+        <tr><td><code>mcp:resources:read</code></td><td>Read a resource <em>(planned — not yet implemented)</em></td></tr>
+        <tr><td><code>mcp:resources:list</code></td><td>List resources <em>(planned — not yet implemented)</em></td></tr>
+        <tr><td><code>mcp:prompts:get</code></td><td>Retrieve a prompt <em>(planned — not yet implemented)</em></td></tr>
+      </table>
+      <p>Implementation status: the reference server currently grants only <code>mcp:tools:invoke</code> and <code>mcp:tools:list</code> (its <code>ALLOWED_SCOPES</code> set). The resource and prompt scopes are part of the capability-model design but are <strong>not yet implemented</strong>: they cannot be granted, and no resource/prompt message types exist yet.</p>
+      <p>A capability index (returned by <code>CAPS</code>) maps each tool name to <code>{ desc, actions }</code> — intentionally small (roughly 110 bytes per entry; a few hundred bytes to a few KB in total). Full tool definitions are <strong>never</strong> sent up front; they are fetched on demand when a tool is actually called. The shipped server indexes tool <em>input</em> schemas only; output schemas are not defined.</p>
+
+      <h3 id="tool-schema">Tool Schema Fetch Protocol</h3>
+      <p>To keep the initial handshake tiny, the capability index returns only metadata. When the client needs a full schema (for validation, rendering a form, or passing it to the model), it uses <code>TOOL_DEF</code> / <code>TOOL_DEF_RESULT</code>:</p>
+      <table>
+        <tr><th>Type</th><th>Hex</th><th>Direction</th><th>Purpose</th></tr>
+        <tr><td><code>TOOL_DEF</code></td><td>0x09</td><td>C → S</td><td>Request full JSON Schema for a named tool</td></tr>
+        <tr><td><code>TOOL_DEF_RESULT</code></td><td>0x0A</td><td>S → C</td><td>Return full schema or structured error</td></tr>
+      </table>
+      <p>Request payload:</p>
+      <pre>{
+  "token": "&lt;capability-token&gt;",
+  "tool_id": "tools:slack.read_messages"
+}</pre>
+      <p>Response payload (as implemented — the server returns the tool's stored input schema and its registered actions):</p>
+      <pre>{
+  "ok": true,
+  "tool_id": "tools:slack.read_messages",
+  "schema": { "type": "object", "properties": { ... }, "required": [ ... ] },
+  "actions": ["mcp:tools:invoke"]
+}</pre>
+      <div class="callout">Schema caching: an earlier draft specified a <code>Cache-Control: max-age</code> hint inside the response. The shipped implementation does <strong>not</strong> emit a cache hint, and the reference client does not cache fetched schemas; treat schema caching as unimplemented for now.</div>
+    </section>
+
+    <section id="primitive-separation">
+      <h2>Why MCP-N Preserves Primitive Separation</h2>
+      <p>MCP-N keeps tools, resources, and prompts as distinct capability primitives rather than collapsing them into a single "invocable" abstraction. The rationale is operational, not merely aesthetic:</p>
+      <ul>
+        <li><strong>Scope semantics differ by primitive.</strong> Invoking a tool (<code>mcp:tools:invoke</code>) is a write-like action with side effects. Reading a resource (<code>mcp:resources:read</code>) is idempotent. Retrieving a prompt (<code>mcp:prompts:get</code>) is a configuration fetch. A single "capability" token would blur these distinctions and make scope auditing harder.</li>
+        <li><strong>Routing and rate-limiting.</strong> Gateways can apply different policies per primitive type. Tool calls may be throttled; resource reads may be cached; prompt fetches may be allowed through. Collapsing to one abstraction removes that granularity without adding value.</li>
+        <li><strong>Client UX.</strong> Hosts render tools as buttons/forms, resources as documents, and prompts as templates. Treating them uniformly would force hosts to add ad-hoc "type" flags back into the protocol, recreating the separation at a higher layer with more churn.</li>
+        <li><strong>Forward compatibility.</strong> New primitives (e.g., <code>streams:subscribe</code> in v2.0) can be added without redesigning a unified capability model. The <code>namespace:resource:action</code> scheme is open-ended.</li>
+      </ul>
+      <div class="callout ok">Design decision: Primitive separation is preserved because the operational differences (auth scope, routing, UX, lifecycle) are real and cost more to reconstruct than to keep.</div>
+      <p><strong>Implementation status:</strong> the separation is currently a design property. Only the tools primitive is implemented in the reference code; resources and prompts are planned, not yet implemented (see Capability Model).</p>
+    </section>
+
+    <section id="wire-rationale">
+      <h2>Wire Format Rationale: Binary Framing with JSON Payloads vs Pure JSON-RPC or Pure Binary</h2>
+      <p>MCP-N v1.0 uses a <strong>binary length-prefixed framing layer</strong> with <strong>UTF-8 JSON payloads</strong>. This is a deliberate compromise between two extremes:</p>
+      <ul>
+        <li><strong>Pure JSON-RPC 2.0</strong> (as in current MCP) — human-readable but verbose, no streaming semantics, hard to multiplex.</li>
+        <li><strong>Pure binary</strong> (Protocol Buffers, FlatBuffers) — maximum efficiency but requires schema compilation, breaks text debugging, and complicates ad-hoc tooling.</li>
+      </ul>
+      <p>MCP-N chooses a <strong>binary-compatible envelope with JSON payloads</strong>. The 5-byte header gives streaming parsers deterministic framing and kernel-space TCP optimization. Inside the envelope, JSON keeps:</p>
+      <ul>
+        <li><strong>Interop simple</strong>: any JSON-capable debugger, proxy, or gateway can inspect or transform messages without a schema registry.</li>
+        <li><strong>Tooling friction low</strong>: <code>curl</code>, <code>nc</code>, browser devtools, and Wireshark text dissection all work out of the box.</li>
+        <li><strong>Migration path clear</strong>: v2.0 can introduce optional binary payloads (<code>STREAM_CHUNK</code>, binary schemas) without breaking v1.0 clients because the framing already supports any payload type.</li>
+      </ul>
+      <p>A pure-binary wire format was rejected for v1.0 because:</p>
+      <ul>
+        <li>It adds a build step and schema governance that slows iteration on a still-evolving protocol.</li>
+        <li>It obscures debugging: operators rely on readable JSON for audit trails and incident response.</li>
+        <li>The marginal token savings (vs JSON with separators=<code>(",", ":")</code>) are small relative to the savings already gained from progressive disclosure.</li>
+      </ul>
+      <div class="callout">Design note: The framing is the "API contract"; the payload is "content". Keeping the content as JSON maximizes accessibility while the framing delivers streaming performance.</div>
+    </section>
+
+    <section id="security">
+      <h2>Security Model</h2>
+      <h3>Identity</h3>
+      <ul>
+        <li><strong>Static client ID</strong> (<code>cid</code>): a stable identifier for the client application.</li>
+        <li><strong>Client keypair</strong>: each client holds an <strong>Ed25519 private key</strong>. The server keeps the client's public key in a static registry (<code>clients.json</code>, mapping each <code>cid</code> to its public key and the scopes it may be granted). Possession of the private key is proof of identity — there is no shared secret.</li>
+        <li><strong>AUTH credential</strong>: to authenticate, the client signs a short-lived credential (60 seconds in the reference client) with its private key. The credential carries a one-time <code>nonce</code>; the server records each nonce it has seen, so a captured credential cannot be replayed to mint a second token.</li>
+        <li><strong>Capability token</strong>: after AUTH succeeds, the server issues a short-lived (default 15 minutes / 900 s), self-verifying token <strong>signed with the server's own Ed25519 key</strong>, carrying only the scopes the server grants (see Scoped Authorization). The token is reusable for its whole TTL.</li>
+      </ul>
+      <p>Capability token payload (as issued by the reference server):</p>
+      <pre>{
+  "jti": "&lt;uuid&gt;",
+  "cid": "cli-demo",
+  "client": "mcp-n-demo-client",
+  "scopes": ["mcp:tools:invoke"],
+  "nbf": 1709452200,
+  "exp": 1709453100
+}</pre>
+      <div class="callout warn">Historical note: the original v1.0 draft of this document specified HMAC-SHA256 tokens built from a shared server secret (<code>secret.txt</code>, a client-side <code>token_string(...)</code> helper). The shipped implementation superseded that design with the Ed25519 model described here; no HMAC code path, <code>token_string</code> function, or <code>secret.txt</code> file exists in the implementation.</div>
+
+      <h3>Stateless Verification</h3>
+      <p>The token is signed with the server's Ed25519 private key. Verification needs only the server's public key — no database lookup, registry lookup, or session store on the tool-call path. Any server instance holding the public key can verify any token, enabling horizontal scaling, serverless deployment, no sticky sessions, and no shared session database. (The <code>clients.json</code> registry is consulted once, at AUTH time, to verify the client's credential.)</p>
+
+      <h3>Scoped Authorization</h3>
+      <p>Scopes are granted by the server, never self-asserted: at AUTH, the granted set is the intersection of what the client requested, the scopes this server will mint at all (<code>ALLOWED_SCOPES</code> = <code>mcp:tools:invoke</code>, <code>mcp:tools:list</code>), and the scopes registered for that <code>cid</code> in <code>clients.json</code>.</p>
+      <p>Enforcement in the current implementation:</p>
+      <ul>
+        <li><strong><code>TOOL_CALL</code></strong>: the token must be present, verify against the server's public key, be unexpired, and carry <code>mcp:tools:invoke</code> — otherwise the call is refused (<code>missing token or tool_id</code> 401, <code>unauthorized</code> 401, or <code>missing_invoke_scope</code> 403). Tool arguments are validated against the tool's JSON Schema before execution.</li>
+        <li><strong><code>CAPS</code> and <code>TOOL_DEF</code></strong>: the token must be present and valid, but no specific scope is currently checked on these paths. Gating <code>CAPS</code> on <code>mcp:tools:list</code> and <code>TOOL_DEF</code> on a schema scope is <strong>in progress</strong>, not yet shipped.</li>
+        <li><strong>Per-tool actions</strong>: each tool registers an <code>actions</code> list, which the capability index advertises, but per-tool action enforcement is not yet implemented — the global <code>mcp:tools:invoke</code> check is currently the whole enforcement on the call path.</li>
+      </ul>
+
+      <h3>Transport Security</h3>
+      <p>All production deployments MUST use TLS 1.2 or later. For local-only deployments, Unix domain sockets or named pipes are acceptable. The capability token is <strong>not</strong> encrypted; it is only signed. Do not send sensitive data inside the token payload.</p>
+
+      <h3 id="threat-model">Threat Model</h3>
+      <table>
+        <tr><th>Threat</th><th>Mitigation</th></tr>
+        <tr><td>Token replay</td><td>Two different artifacts, two different answers. The AUTH <em>credential</em> is one-time: it carries a <code>nonce</code> the server records (5-minute cache TTL), so a captured credential cannot mint a second token. The capability <em>token</em> is a bearer token, reusable by design for its TTL (15 min default); it carries a unique <code>jti</code>, but the reference server does not run a token replay cache — deployments that need one must add it (see Hardening).</td></tr>
+        <tr><td>Token forgery</td><td>Ed25519 signatures throughout: credentials are signed by the client's private key and verified against the <code>clients.json</code> registry; capability tokens are signed by the server's private key and verified against its public key. There is no shared secret to leak or rotate; rotating the server signing key invalidates all outstanding tokens.</td></tr>
+        <tr><td>Man-in-the-middle</td><td>TLS 1.2+ required in production. Pin certificates for internal services.</td></tr>
+        <tr><td>Scope escalation</td><td>Grants are server-filtered at issuance (requested ∩ server-allowed ∩ registered for that <code>cid</code>), so a client cannot obtain scopes it was never registered for. Per-request enforcement currently covers <code>TOOL_CALL</code>; see Scoped Authorization for the current limits on the <code>CAPS</code>/<code>TOOL_DEF</code> paths.</td></tr>
+        <tr><td>Denial of service</td><td>Stateless design enables per-IP / per-token rate limiting at the gateway without touching server state.</td></tr>
+        <tr><td>Information disclosure via tool error messages</td><td>Server returns generic errors to unauthenticated callers. Detailed errors only to holders of the appropriate scope.</td></tr>
+        <tr><td>Credential leakage in logs</td><td>Servers MUST redact token fields in structured logs. Reference tokens by <code>cid</code> + last 4 chars only.</td></tr>
+      </table>
+    </section>
+
+    <section id="implementation">
+      <h2>Reference Implementation</h2>
+      <h3>File Layout</h3>
+      <p>The real tree (listed 2026-11-02; earlier editions showed a five-file subset that included a <code>secret.txt</code> which has never existed in the implementation):</p>
+      <pre>mcp2/
+__pycache__/
+    benchmark.cpython-314.pyc
+    better_machine_client.cpython-314.pyc
+    better_machine_server.cpython-314.pyc
+    crypto.cpython-312.pyc
+    crypto.cpython-314.pyc
+    mcp_auth.cpython-312.pyc
+    protocol.cpython-312.pyc
+    protocol.cpython-314.pyc
+    server.cpython-312.pyc
+adapter.py                   # Dual-era MCP 1.x &lt;-> 2.x adapter (DualEraMCPClient + shims)
+ADVERSARIAL_REVIEW.md
+ARCHITECTURE.md
+audit.md
+benchmark.py                 # Benchmark harness
+better_machine_client.py     # Extended client variant
+BETTER_MACHINE_DESIGN.md
+better_machine_server.py     # Extended server variant
+CHANGELOG.md
+client.py                    # CLI client (HELLO -> AUTH -> CAPS -> TOOL_DEF / TOOL_CALL)
+client_key.pem               # Example client private key (PEM) - keep secret
+clients.json                 # Client registry: cid -> { public_key, scopes }
+crypto.py                    # Ed25519 token helpers: sign_token / verify_token / peek_payload
+keygen.py                    # Generate server/issuer/client Ed25519 keys; register clients in clients.json
+LICENSE
+MCP-N_REFERENCE.html         # This reference document (as stored in the tree)
+MCP-N_TECHNICAL_REPORT.md
+MCP-NEXT_PROPOSAL.md
+mcp1_server.py               # MCP 1.x-era test server for the adapter
+mcp_auth.py                  # Reuse MCP-N tokens as a FastMCP/MCP resource-server verifier
+MCP_N_TECHNICAL_DEEP_DIVE.md
+mcp_server.py                # MCP (FastMCP) server using mcp_auth
+mint_token.py                # Mint Ed25519 bearer tokens for the MCP auth layer (issuer key)
+new_server_func.py           # Server helper functions
+nul
+PERFORMANCE_ANALYSIS.md
+protocol.md
+protocol.py                  # Wire framing + message encode/decode (10 message types, 1 MiB cap)
+README.md
+ROADMAP.md
+run_all_tests.py             # Test runner
+rust/
+    mcpn-auth/
+        .gen_test_keys.py
+        Cargo.lock
+        Cargo.toml
+        README.md
+        src/
+            jwt.rs
+            lib.rs
+        target/   # cargo build artifacts
+    mcpn-core/
+        Cargo.lock
+        Cargo.toml
+        src/
+            main.rs
+        target/   # cargo build artifacts
+    mcpn-proxy/
+        Cargo.lock
+        Cargo.toml
+        proxy.toml.example
+        src/
+            main.rs
+        target/   # cargo build artifacts
+    mcpn-runtime/
+        Cargo.lock
+        Cargo.toml
+        src/
+            auth.rs
+            lib.rs
+            ops.rs
+        target/   # cargo build artifacts
+server.log
+server.py                    # Asyncio MCP-N server (Ed25519 auth, scoped tokens, tool registry)
+server_key.pem               # Server signing private key (PEM) - keep secret
+server_pub.pem               # Server public key (PEM) - clients verify tokens against this
+SESSION_TRANSCRIPT.md
+test_adversarial_fixes.py
+test_import.py
+test_mcp1.py
+test_mcp_auth.py
+test_mcp_conformance.py
+test_mint_flow.py
+test_proxy_flow.py
+test_proxy_jwks.py
+test_proxy_tls.py
+test_roundtrip.py
+test_rust_core.py
+test_rust_http.py
+test_rust_http_tls.py</pre>
+      <p>Setup is key-based, via <code>keygen.py</code>: generate the server keypair, register each client (which writes its public key and granted scopes into <code>clients.json</code>), then start the server with the registry and signing key, and run the client with its private key and the server's public key.</p>
+
+      <h3>Protocol Layer (<code>protocol.py</code>)</h3>
+      <pre>"""MCP-N (Nexus Protocol) v2 - wire framing helpers.
+
+Framing (per message):
+    uint32 (LE)  payload length in bytes
+    1 byte       message type
+    bytes        UTF-8 JSON payload
+
+Message types:
+    HELLO          0x01  C-&gt;S open connection (identity + version)
+    AUTH           0x02  C-&gt;S signed credential -&gt; capability token
+    CAPS           0x03  C-&gt;S request capability index
+    CAPS_RESULT    0x04  S-&gt;C capability index
+    TOOL_CALL      0x05  C-&gt;S execute a tool
+    TOOL_RESULT    0x06  S-&gt;C tool result / structured error
+    PING           0x07  keepalive
+    PONG           0x08  keepalive reply
+    TOOL_DEF       0x09  C-&gt;S fetch full tool schema (progressive disclosure)
+    TOOL_DEF_RESULT 0x0A S-&gt;C tool schema / error
+"""
+import json
+import struct
+
+HELLO, AUTH, CAPS, CAPS_RESULT, TOOL_CALL, TOOL_RESULT, PING, PONG, TOOL_DEF, TOOL_DEF_RESULT = range(0x01, 0x0B)
+
+TYPE_NAMES = {
+    HELLO: "HELLO",
+    AUTH: "AUTH",
+    CAPS: "CAPS",
+    CAPS_RESULT: "CAPS_RESULT",
+    TOOL_CALL: "TOOL_CALL",
+    TOOL_RESULT: "TOOL_RESULT",
+    PING: "PING",
+    PONG: "PONG",
+    TOOL_DEF: "TOOL_DEF",
+    TOOL_DEF_RESULT: "TOOL_DEF_RESULT",
+}
+
+MAX_MESSAGE_SIZE = 1 * 1024 * 1024  # 1 MiB
+
+
+class ProtocolError(Exception):
+    pass
+
+
+def _read_exact(stream, n: int) -&gt; bytes:
+    chunks = []
+    remaining = n
+    while remaining &gt; 0:
+        chunk = stream.read(remaining)
+        if not chunk:
+            raise EOFError("connection closed mid-message")
+        chunks.append(chunk)
+        remaining -= len(chunk)
+    return b"".join(chunks)
+
+
+def encode_message(msg_type: int, payload: dict) -&gt; bytes:
+    if msg_type not in TYPE_NAMES:
+        raise ProtocolError(f"unknown type {msg_type}")
+    body = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+    if len(body) &gt; MAX_MESSAGE_SIZE:
+        raise ProtocolError(f"payload too large: {len(body)} bytes (max {MAX_MESSAGE_SIZE})")
+    return struct.pack("&lt;I", len(body)) + bytes([msg_type]) + body
+
+
+def _parse_body(body: bytes):
+    try:
+        return json.loads(body.decode("utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError) as e:
+        raise ProtocolError(f"bad json payload: {e}")
+
+
+def decode_message(stream) -&gt; dict:
+    header = _read_exact(stream, 5)
+    length = struct.unpack("&lt;I", header[:4])[0]
+    if length &gt; MAX_MESSAGE_SIZE:
+        raise ProtocolError(f"message too large: header claims {length} bytes (max {MAX_MESSAGE_SIZE})")
+    body = _read_exact(stream, length)
+    return {"type": header[4], "payload": _parse_body(body)}
+
+
+async def async_decode_message(stream) -&gt; dict:
+    header = await stream.read(5)
+    if not header:
+        raise EOFError("connection closed")
+    if len(header) &lt; 5:
+        raise ProtocolError("incomplete header")
+    length = struct.unpack("&lt;I", header[:4])[0]
+    if length &gt; MAX_MESSAGE_SIZE:
+        raise ProtocolError(f"message too large: header claims {length} bytes (max {MAX_MESSAGE_SIZE})")
+    body = await stream.read(length)
+    if len(body) &lt; length:
+        raise ProtocolError("incomplete payload")
+    return {"type": header[4], "payload": _parse_body(body)}
+
+
+def message_type_name(msg_type: int) -&gt; str:
+    return TYPE_NAMES.get(msg_type, f"0x{msg_type:02x}")</pre>
+
+      <h3>Server (<code>server.py</code>)</h3>
+      <p>Architecture: Asyncio-based, single process, one coroutine per connection.</p>
+      <ul>
+        <li><strong>Token signing/verification</strong>: JWT-style <code>base64url(payload).base64url(sig)</code>, with <strong>Ed25519</strong> signatures (<code>crypto.py</code>: <code>sign_token</code> / <code>verify_token</code> / <code>peek_payload</code>). Credentials are signed by the client's key; capability tokens by the server's signing key.</li>
+        <li><strong>MCPServer class</strong>: <code>register_tool()</code>, <code>capability_index()</code>, <code>handle()</code>, <code>_run()</code>, <code>_handle_tool_call()</code>. Token TTL is 900 s by default (<code>token_ttl</code>); at most 100 concurrent connections; 300 s idle timeout; 30 s per-tool execution timeout.</li>
+        <li><strong>Protocol flow in <code>_run</code></strong>: read HELLO → read AUTH (verify the client-signed credential against <code>clients.json</code>, burn its nonce, issue the capability token) → loop dispatch PING/CAPS/TOOL_DEF/TOOL_CALL. Auth success and failure replies travel on the <code>AUTH</code> message type.</li>
+        <li><strong>Server startup</strong>: <code>python server.py --clients clients.json --signing-key server_key.pem</code>. If no signing key is supplied, the server generates an <em>ephemeral</em> Ed25519 key, prints a warning plus the public key, and writes nothing to disk.</li>
+      </ul>
+
+      <h3>Client (<code>client.py</code>)</h3>
+      <p>Architecture: synchronous socket + file object for reads.</p>
+      <ul>
+        <li>The credential is built with <code>crypto.sign_token(...)</code> over <code>{cid, client, scopes, nonce, nbf, exp}</code> using the client's Ed25519 private key (60-second credential lifetime). There is no shared-secret helper.</li>
+        <li><code>main()</code>: connect → HELLO → AUTH (client-signed credential) → verify the returned capability token against the server's public key → CAPS → TOOL_DEF (with <code>--tool-def</code>) or TOOL_CALL. Both keys are required: <code>--client-key</code> / <code>MCP_N_CLIENT_KEY</code> and <code>--server-pubkey</code> / <code>MCP_N_SERVER_PUBKEY</code>; without them the client exits with an error before connecting.</li>
+      </ul>
+
+      <h3>Tool Registration</h3>
+      <pre>def build_echo_server(clients=None, signing_key=None):
+    srv = MCPServer(clients=clients or {}, signing_key=signing_key)
+    srv.register_tool(
+        "echo", lambda msg: {"echo": msg}, "Echo back the input message",
+        schema={"type": "object", "properties": {"msg": {"type": "string"}}, "required": ["msg"]},
+    )
+    srv.register_tool(
+        "add", lambda a, b: {"sum": a + b}, "Add two numbers a and b",
+        schema={"type": "object", "properties": {"a": {"type": "number"}, "b": {"type": "number"}}, "required": ["a", "b"]},
+    )
+    # ... plus process_0 .. process_17 benchmark variants in the shipped file
+    return srv</pre>
+      <p>Registration is: name, callable, description, optional actions (default <code>["mcp:tools:invoke"]</code>) and an optional JSON Schema; when no schema is given, one is derived from the callable's signature. The server automatically includes the tool in the capability index.</p>
+
+      <h3>Token Format Reference</h3>
+      <pre>Format: base64url(payload).base64url(sig)
+
+Payload (JSON, compact; fields with null values are omitted):
+{
+  "jti": "&lt;uuid&gt;",
+  "cid": "cli-demo",
+  "client": "mcp-n-demo-client",
+  "scopes": ["mcp:tools:invoke"],
+  "nbf": 1709452200,
+  "exp": 1709453100
+}
+
+Signature: Ed25519 over the payload segment, made with the issuer's
+private key - the client's key for an AUTH credential, the server's
+signing key for a capability token. Verification checks the signature,
+then exp and nbf (crypto.verify_token).</pre>
+    </section>
+
+    <section id="testing">
+      <h2>Verified Test Results</h2>
+      <p>Re-verified 2026-11-02 by running the shipped code end to end: <code>protocol.py</code> / <code>server.py</code> / <code>client.py</code> / <code>crypto.py</code> / <code>keygen.py</code> were pulled read-only from <code>c:\Users\Cho-zen\mcp2\</code> (each file sha256-verified against the bridge read), assembled on a VM, and run over loopback with the shipped dev keys and registry. The capture below is the actual output. (An earlier edition of this section showed a transcript the shipped client cannot produce — it exits with an error unless a client key and the server public key are supplied, and it never prints the lines that transcript showed. That transcript has been replaced.)</p>
+      <h3>Successful Tool Calls</h3>
+      <pre>=== MCP-N shipped-code verification run - VM loopback, 2026-11-02 ===
+Code pulled read-only from C:\Users\Cho-zen\mcp2 via the AlterEgo bridge; every file sha256-verified against the bridge read before use.
+
+=== 1. Server startup (shipped dev keys + clients.json registry; registered client: bench, scopes: [mcp:tools:invoke]) ===
+$ python server.py --host 127.0.0.1 --port 18080 --clients clients.json --signing-key server_key.pem
+Serving MCP-N on 127.0.0.1:18080
+Registered tools: ['echo', 'add', 'process_0', 'process_1', 'process_2', 'process_3', 'process_4', 'process_5', 'process_6', 'process_7', 'process_8', 'process_9', 'process_10', 'process_11', 'process_12', 'process_13', 'process_14', 'process_15', 'process_16', 'process_17']
+
+=== 2. Capability index (client run without --tool) ===
+$ python client.py --port 18080 --cid bench --client-key client_key.pem --server-pubkey server_pub.pem
+Available tools (progressive disclosure):
+  - add: Add two numbers a and b
+  - echo: Echo back the input message
+  - process_0: Process data variant 0
+  - process_1: Process data variant 1
+  - process_10: Process data variant 10
+  - process_11: Process data variant 11
+  - process_12: Process data variant 12
+  - process_13: Process data variant 13
+  - process_14: Process data variant 14
+  - process_15: Process data variant 15
+  - process_16: Process data variant 16
+  - process_17: Process data variant 17
+  - process_2: Process data variant 2
+  - process_3: Process data variant 3
+  - process_4: Process data variant 4
+  - process_5: Process data variant 5
+  - process_6: Process data variant 6
+  - process_7: Process data variant 7
+  - process_8: Process data variant 8
+  - process_9: Process data variant 9
+--- exit: 0 ---
+
+=== 3. echo ===
+$ python client.py --port 18080 --cid bench --client-key client_key.pem --server-pubkey server_pub.pem --tool echo --arg msg=hello
+result: {
+  "echo": "hello"
+}
+--- exit: 0 ---
+
+=== 4. add ===
+$ python client.py --port 18080 --cid bench --client-key client_key.pem --server-pubkey server_pub.pem --tool add --arg a=2 --arg b=3
+result: {
+  "sum": 5
+}
+--- exit: 0 ---
+
+=== 5. On-demand schema fetch (TOOL_DEF) ===
+$ python client.py --port 18080 --cid bench --client-key client_key.pem --server-pubkey server_pub.pem --tool-def echo
+{
+  "ok": true,
+  "tool_id": "echo",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "msg": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "msg"
+    ]
+  },
+  "actions": [
+    "mcp:tools:invoke"
+  ]
+}
+--- exit: 0 ---
+
+--- server log after shutdown (one 'protocol error: connection closed' line is logged per client disconnect - the server's EOF handling in handle()) ---
+Serving MCP-N on 127.0.0.1:18080
+Registered tools: ['echo', 'add', 'process_0', 'process_1', 'process_2', 'process_3', 'process_4', 'process_5', 'process_6', 'process_7', 'process_8', 'process_9', 'process_10', 'process_11', 'process_12', 'process_13', 'process_14', 'process_15', 'process_16', 'process_17']
+[('127.0.0.1', 50300)] protocol error: connection closed
+[('127.0.0.1', 50302)] protocol error: connection closed
+[('127.0.0.1', 50318)] protocol error: connection closed
+[('127.0.0.1', 50324)] protocol error: connection closed
+
+=== 6. Scope-boundary refusal: client registered for mcp:tools:list only attempts a TOOL_CALL ===
+(fresh keys + registry generated with the shipped keygen.py)
+$ python keygen.py server --key-out s_key.pem --pub-out s_pub.pem
+wrote server private key: s_key.pem
+wrote server public key:  s_pub.pem
+--- exit: 0 ---
+$ python keygen.py client --cid list-only --key-out c_key.pem --clients clients2.json --scopes mcp:tools:list
+wrote client private key: c_key.pem
+registered list-only in clients2.json
+--- exit: 0 ---
+$ python server.py --host 127.0.0.1 --port 18081 --clients clients2.json --signing-key s_key.pem
+Serving MCP-N on 127.0.0.1:18081
+Registered tools: ['echo', 'add', 'process_0', 'process_1', 'process_2', 'process_3', 'process_4', 'process_5', 'process_6', 'process_7', 'process_8', 'process_9', 'process_10', 'process_11', 'process_12', 'process_13', 'process_14', 'process_15', 'process_16', 'process_17']
+$ python client.py --port 18081 --cid list-only --client-key c_key.pem --server-pubkey s_pub.pem --scope mcp:tools:list --tool echo --arg msg=hello
+tool error: missing_invoke_scope
+--- exit: 1 ---
+
+=== end of transcript ===</pre>
+
+      <h3>Security Boundary (Verified)</h3>
+      <table>
+        <tr><th>Test</th><th>Expected</th><th>Result</th></tr>
+        <tr><td>Valid token + valid tool</td><td><code>ok: true</code>, correct result</td><td class="tag ok">PASS — sections 3–4 above</td></tr>
+        <tr><td>Valid token, list-only scopes, attempts a tool call</td><td><code>ok: false</code>, “missing_invoke_scope” (403)</td><td class="tag ok">PASS — section 6 above (client exit 1)</td></tr>
+        <tr><td>Missing token</td><td><code>ok: false</code>, “missing token or tool_id”</td><td>Implemented in <code>server.py</code> (<code>_handle_tool_call</code> / <code>_handle_tool_def</code>); not re-run in this capture</td></tr>
+        <tr><td>Invalid token</td><td><code>ok: false</code>, “unauthorized”</td><td>Implemented in <code>server.py</code> (<code>verify_token</code> failure path); not re-run in this capture</td></tr>
+        <tr><td>Valid token + unknown tool</td><td><code>ok: false</code>, “tool_not_found”</td><td>Implemented in <code>server.py</code>; not re-run in this capture</td></tr>
+      </table>
+    </section>
+
+    <section id="performance">
+      <h2>Performance & Economics</h2>
+      <table>
+        <tr><th>Metric</th><th>Current MCP</th><th>MCP-N</th></tr>
+        <tr><td>Tool metadata per server</td><td>Tens of KB (all tools; ~30 KB for the 40-tool example below — "hundreds of KB" only across a multi-server setup)</td><td>Capability index only (~110 B per tool; ~4.3 KB at 40 tools)</td></tr>
+        <tr><td>Model accuracy with many tools</td><td>Degrades as tool count grows into the dozens (published tool-selection benchmarks; no single threshold is established)</td><td>Client expands only the tools it needs; bounded visible set</td></tr>
+        <tr><td>Auth</td><td>Implicit / ad hoc</td><td>Explicit scoped capability tokens (Ed25519)</td></tr>
+        <tr><td>Scaling</td><td>Sticky sessions (legacy); stateless (current upgrade)</td><td>Stateless; any instance</td></tr>
+        <tr><td>Wire overhead</td><td>JSON-RPC 2.0 full envelope</td><td>5-byte header + JSON</td></tr>
+        <tr><td>Serverless support</td><td>Awkward (session state)</td><td>Native (no state)</td></tr>
+        <tr><td>Token savings</td><td>Baseline</td><td>~83–88% reduction in the worked example; higher when definitions are larger</td></tr>
+      </table>
+      <p>At 5 connected MCP servers with 40 tools each (200 tools), current MCP pushes ~200 tool definitions into context. At ~200 tokens each, that is ~40,000 tokens before the model sees the user’s question. MCP-N instead sends a capability index: at the index entry format used here (~110 bytes per tool: name, description, actions), 200 tools cost about 22 KB (≈5,900 tokens); even a names-only index cannot go below ~3.5 KB for 200 tools. The client then expands only the tools actually needed (3–5 in typical usage). Counting both the index and the fetched schemas, the reduction at these inputs is roughly <strong>83–88%</strong> — and it grows when definitions average more than ~300 tokens (at 400 tokens per definition it reaches ~90%).</p>
+    </section>
+
+    <section id="deployment">
+      <h2>Deployment Topologies</h2>
+      <h3>Single-Process Local</h3>
+      <pre>┌──────────────┐     TCP      ┌──────────────┐
+│ Agent / CLI  │ &lt;-----------&gt; │  MCP-N Server│
+└──────────────┘   127.0.0.1  └──────────────┘</pre>
+
+      <h3>Gateway + Multiple Servers</h3>
+      <pre>                    ┌─────────────────┐
+                    │  MCP-N Gateway  │
+                    │  (auth + route)  │
+                    └────────┬────────┘
+              ┌───────────────┼───────────────┐
+              ▼               ▼               ▼
+        ┌───────────┐  ┌───────────┐  ┌───────────┐
+        │ Slack Srv │  │ Grafana   │  │ Sentry    │
+        └───────────┘  └───────────┘  └───────────┘</pre>
+
+      <h3>Serverless</h3>
+      <pre>Client ──TLS──&gt; API Gateway ──TLS──&gt; Lambda / Cloud Run (stateless MCP-N)
+                              └──&gt; Lambda / Cloud Run (stateless MCP-N)</pre>
+      <div class="callout ok">Serverless advantage: because every request is self-contained, any instance can handle any request. No sticky sessions, no shared session DB, no cold-start session recovery.</div>
+    </section>
+
+    <section id="observability">
+      <h2>Observability</h2>
+      <h3>Structured Logs</h3>
+      <p>Every server log line should include:</p>
+      <pre>{
+  "ts": "2026-11-02T12:00:00Z",
+  "level": "info",
+  "event": "tool_call",
+  "cid": "cli-demo",
+  "tool_id": "tools:echo",
+  "scopes": ["mcp:tools:invoke"],
+  "status": "ok",
+  "latency_ms": 2.1,
+  "peer": "127.0.0.1"
+}</pre>
+
+      <h3>Metrics</h3>
+      <table>
+        <tr><th>Metric</th><th>Type</th><th>Description</th></tr>
+        <tr><td><code>mcpn_requests_total</code></td><td>Counter</td><td>Total requests by message type</td></tr>
+        <tr><td><code>mcpn_request_duration_seconds</code></td><td>Histogram</td><td>Latency by message type</td></tr>
+        <tr><td><code>mcpn_tool_calls_total</code></td><td>Counter</td><td>Tool invocations by tool_id</td></tr>
+        <tr><td><code>mcpn_auth_failures_total</code></td><td>Counter</td><td>Auth failures by reason</td></tr>
+        <tr><td><code>mcpn_active_connections</code></td><td>Gauge</td><td>Current open connections</td></tr>
+      </table>
+
+      <h3>Tracing</h3>
+      <p>Use the <code>cid</code> as the trace parent. Propagate it across gateway → server boundaries. The capability token’s <code>jti</code> (if present) can be used as the span ID for end-to-end tool-call tracing.</p>
+    </section>
+
+    <section id="errors">
+      <h2>Error Handling</h2>
+      <p>All errors return a structured payload inside <code>TOOL_RESULT</code> or the appropriate response message. Do <strong>not</strong> close the connection on protocol errors; return an error response so the client can recover.</p>
+      <table>
+        <tr><th>Error</th><th>Condition</th><th>Code</th></tr>
+        <tr><td><code>bad_or_expired_credential</code></td><td>AUTH credential invalid or expired</td><td>401</td></tr>
+        <tr><td><code>unauthorized</code></td><td>Capability token invalid or expired</td><td>401</td></tr>
+        <tr><td><code>not_initialized</code></td><td>Request made before HELLO/AUTH handshake completed</td><td><code>-32002</code></td></tr>
+        <tr><td><code>missing_invoke_scope</code></td><td>Token lacks <code>mcp:tools:invoke</code></td><td>403</td></tr>
+        <tr><td><code>tool_not_found</code></td><td>Unknown <code>tool_id</code></td><td>404</td></tr>
+        <tr><td><code>schema_not_found</code></td><td>Unknown tool schema</td><td>404</td></tr>
+        <tr><td><code>rate_limited</code></td><td>Per-connection or per-token rate limit exceeded</td><td>429</td></tr>
+        <tr><td><code>request_cancelled</code></td><td>In-flight request cancelled (timeout, client disconnect)</td><td><code>-32800</code></td></tr>
+        <tr><td><code>internal_error</code></td><td>Unhandled exception in tool handler</td><td>500</td></tr>
+      </table>
+      <p>Codes in the range <code>-32800</code> to <code>-32000</code> are reserved for implementation-defined server errors. Implementations MUST NOT assign new meanings to the codes defined above.</p>
+      <pre>// Example error response
+{
+  "ok": false,
+  "error": "unauthorized",
+  "code": 401,
+  "request_id": "abc123"
+}</pre>
+    </section>
+
+    <section id="migration">
+      <h2>Migration Guide: MCP → MCP-N</h2>
+      <p>Migration is per-server, not per-ecosystem. You can run MCP and MCP-N side by side during transition.</p>
+      <h3>Phase 1: Wrap Existing MCP Servers</h3>
+      <p>Build a thin MCP-N wrapper that translates MCP-N messages into existing MCP stdio/HTTP calls. This gives you the new protocol surface without rewriting tool backends.</p>
+      <h3>Phase 2: Adopt Progressive Disclosure</h3>
+      <p>Update clients to use <code>CAPS</code> instead of loading all tool definitions. Tool definitions are fetched via <code>TOOL_DEF</code> only when the model selects a tool.</p>
+      <h3>Phase 3: Enable Stateless Auth</h3>
+      <p>Replace implicit trust with scoped capability tokens. In the shipped design that means Ed25519 client keypairs plus a server signing key (no shared secret); tokens already carry a <code>jti</code>, and AUTH credentials are nonce-protected against replay.</p>
+      <h3>Phase 4: Remove Legacy Paths</h3>
+      <p>Deprecate raw MCP tool dumps. Monitor adoption via the capability index size metric. Once all clients use <code>CAPS</code>, remove the legacy broadcast path.</p>
+
+      <div class="callout warn">Compatibility: MCP-N is not wire-compatible with MCP. Use a gateway or proxy for mixed environments.</div>
+
+      <h3>Dual-Era Wrapper / Adapter Guide</h3>
+      <p>When you cannot upgrade every client and server at once, use the adapter module (<code>adapter.py</code>) to bridge MCP 1.x and 2.x without touching external packages.</p>
+      <pre>from adapter import (
+    DualEraMCPClient,
+    mcp1_to_mcp2_tool_schema,
+    mcp2_to_mcp1_tool_schema,
+    streamable_http_client_v1_compat,
+    validate_schema_2020_12,
+)</pre>
+      <h4>Transport bridging</h4>
+      <p>MCP 2.x <code>streamable_http_client</code> returns a 2-tuple; MCP 1.x returns a 3-tuple. The shim normalises both:</p>
+      <pre>from mcp.client.streamable_http import streamable_http_client
+
+# Auto-detect era from tuple shape
+read, write = streamable_http_client_v1_compat(
+    streamable_http_client("http://localhost:8000/mcp")
+)</pre>
+
+      <h4>Tool-schema bridging</h4>
+      <p>Convert schemas when moving between eras:</p>
+      <pre># 1.x -> 2.x (camelCase -> snake_case + 2020-12 dialect)
+v2_schema = mcp1_to_mcp2_tool_schema(old_schema)
+
+# 2.x -> 1.x (snake_case -> camelCase, strip dialect)
+v1_schema = mcp2_to_mcp1_tool_schema(new_schema)</pre>
+
+      <h4>Unified client wrapper</h4>
+      <pre>session = streamable_http_client("http://localhost:8000/mcp")
+client = DualEraMCPClient(session, era="auto")
+
+# Schema is always returned in MCP 2.x form
+schema = client.normalize_tool_schema(raw_schema)
+
+# Outgoing payloads are translated back to the server's native shape
+outgoing = client.denormalize_tool_schema({"input_schema": {...}})
+
+# Validation is enforced only when talking to MCP 2.x
+errs = client.validate_tool_schema(schema)</pre>
+
+      <h3>Attribute Mapping: camelCase → snake_case</h3>
+      <p>In the Python SDK v2, Pydantic model fields use snake_case names for Python <em>attribute access</em>. Code that accessed <code>.inputSchema</code>, <code>.isError</code>, <code>.structuredContent</code>, <code>.nextCursor</code>, or <code>.mimeType</code> will raise <code>AttributeError</code> on SDK v2 objects. Two clarifications: these are Python-attribute renames only — the JSON wire format still uses camelCase (Pydantic aliases), and the models accept both spellings as constructor arguments. (Earlier editions of this table also listed <code>lastModified</code> and <code>sizeBytes</code>: neither field exists in MCP's protocol types in either era. The resource size field is <code>size</code>, unrenamed.)</p>
+      <table>
+        <tr><th>MCP 1.x (camelCase)</th><th>MCP 2.x (snake_case)</th><th>Context</th></tr>
+        <tr><td><code>inputSchema</code></td><td><code>input_schema</code></td><td>Tool definitions / call results</td></tr>
+        <tr><td><code>outputSchema</code></td><td><code>output_schema</code></td><td>Tool definitions</td></tr>
+        <tr><td><code>isError</code></td><td><code>is_error</code></td><td>Tool call result</td></tr>
+        <tr><td><code>structuredContent</code></td><td><code>structured_content</code></td><td>Tool call result</td></tr>
+        <tr><td><code>nextCursor</code></td><td><code>next_cursor</code></td><td>Pagination cursor</td></tr>
+        <tr><td><code>mimeType</code></td><td><code>mime_type</code></td><td>Resource metadata</td></tr>
+      </table>
+      <div class="callout err">Pitfall: calling <code>model_dump()</code> without <code>by_alias=True</code> on MCP 2.x Pydantic models returns snake_case dicts, which will break consumers that still expect camelCase.</div>
+      <h4>Compatibility shim examples</h4>
+      <pre># Shim: access either naming convention transparently
+def get_attr(obj: Any, name: str) -> Any:
+    \"\"\"Try snake_case first, then camelCase.\"\"\"
+    return getattr(obj, name, None) or getattr(obj, _to_camel(name), None)
+
+def _to_camel(s: str) -> str:
+    parts = s.split(\"_\")
+    return parts[0] + \"\".join(p.title() for p in parts[1:])
+
+# Bulk normalise a dict (from adapter import normalize_mcp2_attrs)
+clean = normalize_mcp2_attrs(raw_mcp1_payload)</pre>
+
+      <h3>Streamable HTTP transport: 3-tuple → 2-tuple</h3>
+      <p>MCP 1.x <code>streamablehttp_client</code> yielded <code>(read_stream, write_stream, get_session_id)</code> — the third element was a zero-argument <em>callback</em> that returns the session ID, not the ID itself. MCP 2.x <code>streamable_http_client</code> yields <code>(read_stream, write_stream)</code> only: the 2026-07-28 protocol revision is stateless and removed the session. When talking to a legacy server from SDK v2, a session ID can still be captured from the <code>mcp-session-id</code> response header via httpx event hooks.</p>
+      <h4>What breaks</h4>
+      <ul>
+        <li><code>read, write, sid = streamable_http_client(...)</code> raises <code>ValueError: not enough values to unpack (expected 3, got 2)</code>.</li>
+        <li>Code that stored or replayed <code>session_id</code> for routing will fail silently or mis-route.</li>
+      </ul>
+      <h4>Migration shim</h4>
+      <pre># adapter.py
+def streamable_http_client_v1_compat(session):
+    \"\"\"Accept 2-tuple or 3-tuple; always return 2-tuple.\"\"\"
+    if len(session) == 3:
+        read, write, _sid = session
+        return read, write
+    return session  # 2-tuple</pre>
+      <p>For context-manager-based clients, wrap the <code>__enter__</code> result the same way. See <code>DualEraMCPClient</code> in <code>adapter.py</code> for a reference implementation.</p>
+      <div class="callout"><strong>Adapter status (release candidate):</strong> the DualEraMCPClient MCP 1.x unpack bug described in earlier drafts is fixed in this tree (Pair A, regression-tested 6/6); the class recovers the session id from bare 3-tuples and the MCP 2.x path is unchanged.</div>
+
+      <h3>JSON Schema 2020-12 Validation Notes</h3>
+      <p><strong>Corrected in this edition.</strong> An earlier version of this section claimed that MCP 2.x requires tool schemas to set <code>"$schema": "https://json-schema.org/draft/2020-12/schema"</code> and that v2 clients reject draft-07 schemas via <code>jsonschema.Draft202012Validator</code>. That is false, and acting on it would have engineers rewriting legal schemas:</p>
+      <ul>
+        <li>Per <strong>SEP-1613</strong>, JSON Schema 2020-12 is the <em>default dialect when <code>$schema</code> is absent</em>. The field is optional; schemas may explicitly declare an alternative dialect via <code>$schema</code> and remain spec-legal. Absence of the field means 2020-12 — nobody is required to stamp the URI.</li>
+        <li>The Python SDK v2 contains no <code>Draft202012Validator</code> rejection path: it <em>removed</em> the built-in <code>jsonschema</code> input/output validation the old <code>call_tool()</code> decorator performed. There is no dialect policing in the Python stack to migrate around.</li>
+        <li>The draft-07 rejection failures that really happened were a <strong>TypeScript SDK v1</strong> problem: that SDK hard-coded <code>"$schema": "http://json-schema.org/draft-07/schema#"</code> onto emitted tool schemas, and strict host validators (which support 2020-12 only) rejected those servers. A Python migration guide inherits that failure mode only if it copies the TypeScript story.</li>
+        <li>The one sub-rule that survives: a tool schema <strong>MUST NOT</strong> be <code>null</code> (SEP-1613); it must be a JSON Schema object.</li>
+      </ul>
+      <h4>Rules (corrected)</h4>
+      <ol>
+        <li>Do <strong>not</strong> rewrite schemas just to stamp a <code>$schema</code> URI. A schema with no <code>$schema</code> is read as 2020-12; a schema that explicitly declares another dialect is legal.</li>
+        <li>Tool schemas must not be <code>null</code>.</li>
+        <li>If you bridge to strict hosts, be aware that explicitly-declared draft-07 schemas — legal per the spec — may still be rejected by validators that support 2020-12 only. That is a host-compatibility concern, not an SDK rule.</li>
+        <li>The adapter's <code>validate_schema_2020_12()</code> / <code>ensure_schema_2020_12()</code> helpers remain available for that host-compatibility case, but they solve a problem Python migrators do not have by default; applying them blindly rewrites legal schemas.</li>
+      </ol>
+
+      <h3>Compatibility Matrix</h3>
+      <table>
+        <tr>
+          <th>Change</th>
+          <th>MCP 1.x</th>
+          <th>MCP 2.x</th>
+          <th>Migration shim</th>
+          <th>Severity</th>
+        </tr>
+        <tr>
+          <td>Tool schema attributes</td>
+          <td>camelCase (<code>inputSchema</code>)</td>
+          <td>snake_case (<code>input_schema</code>)</td>
+          <td><code>normalize_mcp2_attrs()</code> / <code>denormalize_mcp1_attrs()</code></td>
+          <td class="tag err">HIGH</td>
+        </tr>
+        <tr>
+          <td>HTTP transport return</td>
+          <td>3-tuple <code>(read, write, get_session_id callback)</code></td>
+          <td>2-tuple <code>(read, write)</code></td>
+          <td><code>streamable_http_client_v1_compat()</code></td>
+          <td class="tag err">HIGH</td>
+        </tr>
+        <tr>
+          <td>JSON Schema dialect</td>
+          <td>No default dialect; TypeScript SDK v1 emitted draft-07</td>
+          <td>2020-12 is the default when <code>$schema</code> is absent (SEP-1613); explicit alternative dialects remain legal; schemas must not be null</td>
+          <td>None required for Python; <code>validate_schema_2020_12()</code> / <code>ensure_schema_2020_12()</code> only for strict-host compatibility</td>
+          <td class="tag ok">LOW</td>
+        </tr>
+        <tr>
+          <td><code>streamablehttp_client</code> name</td>
+          <td><code>streamablehttp_client</code> (no underscores)</td>
+          <td><code>streamable_http_client</code> (underscores)</td>
+          <td>Import alias or compatibility import in wrapper</td>
+          <td class="tag warn">MEDIUM</td>
+        </tr>
+        <tr>
+          <td>Session model</td>
+          <td>Sticky <code>Mcp-Session-Id</code> header</td>
+          <td>Stateless; no session header</td>
+          <td>Remove session routing logic on modern-era connections (legacy-era peers of SDK v2 still use sessions — SDK v2 is dual-era)</td>
+          <td class="tag warn">MEDIUM</td>
+        </tr>
+        <tr>
+          <td><code>initialize</code> handshake</td>
+          <td>Required before any method call</td>
+          <td>Removed; version in <code>_meta</code> per request</td>
+          <td>Needed only for modern-era (2026-07-28) connections; SDK v2 auto-falls back to <code>initialize</code> for 2025-era peers — do not drop it as a blanket rule</td>
+          <td class="tag warn">MEDIUM</td>
+        </tr>
+        <tr>
+          <td>Exception class</td>
+          <td><code>McpError</code></td>
+          <td><code>MCPError</code></td>
+          <td>Alias or conditional import</td>
+          <td class="tag ok">LOW</td>
+        </tr>
+        <tr>
+          <td>Types package</td>
+          <td><code>mcp.types</code></td>
+          <td>Standalone <code>mcp-types</code></td>
+          <td>No action: <code>mcp.types</code> remains a permanent alias of <code>mcp_types</code>; import <code>mcp_types</code> directly only in projects that depend on <code>mcp-types</code> without the SDK</td>
+          <td class="tag ok">LOW</td>
+        </tr>
+        <tr>
+          <td>WebSocket transport</td>
+          <td>Available</td>
+          <td>Removed</td>
+          <td>Switch to Streamable HTTP</td>
+          <td class="tag ok">LOW</td>
+        </tr>
+        <tr>
+          <td>DCR (Dynamic Client Registration)</td>
+          <td>Available</td>
+          <td>Deprecated</td>
+          <td>Pre-register clients or use OAuth 2.1</td>
+          <td class="tag ok">LOW</td>
+        </tr>
+      </table>
+    </section>
+
+    <section id="comparison">
+      <h2>Comparison: Current MCP vs MCP-N</h2>
+      <table>
+        <tr><th>Aspect</th><th>Current MCP</th><th>MCP-N</th></tr>
+        <tr><td>Tool discovery</td><td>All tools broadcast up front</td><td>Capability index + on-demand schema fetch</td></tr>
+        <tr><td>Auth</td><td>Implicit / ad hoc</td><td>Ed25519-signed capability tokens with scopes</td></tr>
+        <tr><td>Session model</td><td>Sticky sessions (legacy); stateless (upgrade)</td><td>Stateless by design; no sessions</td></tr>
+        <tr><td>Wire format</td><td>JSON-RPC 2.0 over stdio/SSE/HTTP</td><td>Binary length-prefixed framing over TCP</td></tr>
+        <tr><td>Capability model</td><td>Separate namespaces for tools/resources/prompts</td><td>Distinct primitives (tools now; resources/prompts planned) under one uniform <code>namespace:resource:action</code> scope syntax</td></tr>
+        <tr><td>Scalability</td><td>Session-bound; serverless awkward</td><td>Stateless; native serverless support</td></tr>
+        <tr><td>Routing</td><td>No per-method metadata</td><td>Every request carries method info for LB routing</td></tr>
+        <tr><td>Accuracy at scale</td><td>Degrades as tool count grows into the dozens</td><td>Bounded visible tools via progressive disclosure</td></tr>
+        <tr><td>Token economics</td><td>Baseline</td><td>~83–88% reduction in the worked example; higher with larger definitions</td></tr>
+        <tr><td>Analogy</td><td>IRC — broadcast, text-heavy (session-bound in legacy revisions)</td><td>Modern API gateway — scoped, stateless, efficient</td></tr>
+      </table>
+    </section>
+
+    <section id="alternatives">
+      <h2>Simpler Alternative Designs</h2>
+      <p>Several lower-complexity alternatives could address parts of the MCP scalability problem without introducing a new protocol. They are worth documenting because they may be preferable in constrained environments or early-stage projects.</p>
+      
+      <h3>Progressive Disclosure at the Host Level</h3>
+      <p>The host agent (the runtime orchestrating the model) could implement progressive disclosure internally: fetch all tool definitions from every connected server, index them locally, and present only the top-k relevant tools per turn. This requires no server-side changes.</p>
+      <ul>
+        <li><strong>Pro</strong>: Zero server migration; works with existing MCP servers immediately.</li>
+        <li><strong>Con</strong>: The host still pays the full bandwidth and parsing cost of every tool definition on every connection. Token accuracy degrades once the local index grows beyond the model's effective context for tool selection.</li>
+        <li><strong>When viable</strong>: Few servers (&lt;5), few tools per server (&lt;20), and a host willing to absorb the indexing cost.</li>
+      </ul>
+
+      <h3>Server-Side Semantic Namespacing</h3>
+      <p>Servers could expose a single "search" tool that accepts a natural-language query and returns matching tool names. The host calls this search tool once per turn instead of loading all definitions.</p>
+      <ul>
+        <li><strong>Pro</strong>: Minimal protocol change; leverages the model's own embedding-like judgment.</li>
+        <li><strong>Con</strong>: The search tool itself must be accurate, creating a bootstrapping problem. It also adds latency (extra round trip) and complicates auth (the search tool needs broad read access to all tool metadata).</li>
+        <li><strong>When viable</strong>: Domains where tool names and descriptions are highly discriminative.</li>
+      </ul>
+
+      <h3>RAG-Based Retrieval as an MCP Extension</h3>
+      <p>An MCP extension could expose a vector-indexed retrieval layer: the host embeds the user query, queries a per-server index of tool descriptions, and fetches only the matching tool schemas. This can be implemented as a new message type or as a convention within existing MCP.</p>
+      <ul>
+        <li><strong>Pro</strong>: Scales to hundreds of tools; keeps the wire format simple.</li>
+        <li><strong>Con</strong>: Requires maintaining embedding models, index freshness, and a ranking layer. It shifts complexity from the protocol to the host's runtime.</li>
+        <li><strong>When viable</strong>: Large tool catalogs where semantic similarity is a strong signal.</li>
+      </ul>
+
+      <div class="callout warn">These alternatives are complementary, not mutually exclusive. MCP-N's progressive disclosure can coexist with host-side RAG; the protocol simply ensures the server does the filtering server-side so every host benefits.</div>
+    </section>
+
+    <section id="adoption">
+      <h2>Adoption vs Purity Analysis</h2>
+      <p>Every protocol faces a tension between theoretical purity (the "right" abstraction) and adoption (what the ecosystem actually ships). MCP-N's design choices reflect a bias toward adoption without ceding core correctness guarantees.</p>
+      
+      <h3>Purity Wins</h3>
+      <ul>
+        <li><strong>Stateless by design</strong>: No session affinity, no server-side session DB. This is cleaner than patching session support onto MCP later.</li>
+        <li><strong>Scoped capability tokens</strong>: Uniform auth across transports, replacing MCP's implicit-trust stdio model and ad-hoc HTTP auth.</li>
+        <li><strong>Binary framing</strong>: Deterministic streaming, length-prefixed, kernel-friendly.</li>
+        <li><strong>Primitive separation</strong>: Keeps tools, resources, and prompts semantically distinct so routing, auth, and UX remain coherent.</li>
+      </ul>
+
+      <h3>Adoption Wins</h3>
+      <ul>
+        <li><strong>JSON payloads inside binary framing</strong>: A pure-binary schema would have been "purer" but would have blocked operators from using standard JSON tooling during the critical early-adoption window.</li>
+        <li><strong>Incremental migration</strong>: Phase 1 wraps existing MCP servers. Teams can adopt MCP-N features one at a time (CAPS first, then AUTH, then remove legacy paths).</li>
+        <li><strong>No mandatory broker</strong>: Unlike a fully centralized RAG architecture, MCP-N does not require a separate indexing service to become useful.</li>
+        <li><strong>Familiar message patterns</strong>: HELLO/AUTH/CAPS/TOOL_CALL map cleanly to existing MCP mental models, reducing the learning curve.</li>
+      </ul>
+
+      <h3>Where MCP-N Chose Adoption Over Purity</h3>
+      <table>
+        <tr><th>Choice</th><th>Purer Alternative</th><th>Chosen Path</th><th>Reason</th></tr>
+        <tr><td>Wire payload</td><td>Protocol Buffers / FlatBuffers only</td><td>JSON inside binary frame</td><td>Debugging, gateway interoperability, zero build step</td></tr>
+        <tr><td>Tool types</td><td>Single "capability" abstraction</td><td>Tools, resources, prompts as primitives</td><td>Auth scope clarity, host UX, routing granularity</td></tr>
+        <tr><td>Auth</td><td>OAuth 2.1 only from day one</td><td>Built-in Ed25519 capability tokens first; OAuth in v1.1</td><td>Single-server deployments can start in minutes without an IdP</td></tr>
+        <tr><td>Transport</td><td>gRPC / HTTP/2 only</td><td>TCP + JSON payloads; WebSocket in v2.0</td><td>Local stdio-like use cases need raw TCP, not HTTP/2</td></tr>
+      </table>
+
+      <div class="callout ok">Adoption is not a dirty word. A protocol that ships in 6 months with 80% of the purity and 100% of the interoperability wins over a protocol that ships in 2 years with 100% purity and 10% adoption.</div>
+    </section>
+
+    <section id="decision-matrix">
+      <h2>Decision Matrix: MCP-N vs Host-Side Progressive Disclosure</h2>
+      <p>Use this matrix to choose between server-side progressive disclosure (MCP-N) and host-side progressive disclosure (pure client logic).</p>
+      <table>
+        <tr><th>Factor</th><th>Favor MCP-N</th><th>Favor Host-Side Progressive Disclosure</th></tr>
+        <tr><td>Number of servers</td><td>Many (&gt;3)</td><td>Few (1–2)</td></tr>
+        <tr><td>Tools per server</td><td>Many (&gt;20)</td><td>Few (&lt;10)</td></tr>
+        <tr><td>Tool churn</td><td>High (frequent additions/removals)</td><td>Low (stable tool set)</td></tr>
+        <tr><td>Host capability</td><td>Host cannot index or embed efficiently</td><td>Host has strong local embedding/search</td></tr>
+        <tr><td>Network cost</td><td>Expensive or metered (pay-per-byte)</td><td>Cheap/unlimited local network</td></tr>
+        <tr><td>Auth requirements</td><td>Need scoped, auditable credentials</td><td>Implicit trust is acceptable</td></tr>
+        <tr><td>Serverless / scale-out</td><td>Required</td><td>Not a concern</td></tr>
+        <tr><td>Operational debugging</td><td>Need server-side observability</td><td>Host-side logs are sufficient</td></tr>
+        <tr><td>Protocol evolution</td><td>Want to evolve server contract independently</td><td>Prefer client-controlled versioning</td></tr>
+        <tr><td>Team constraints</td><td>Server team can deploy MCP-N quickly</td><td>Server team cannot change; only client can adapt</td></tr>
+      </table>
+      <h3>Rule of Thumb</h3>
+      <p>If the host is doing more work than the server to discover capabilities, you probably want MCP-N. If the server is doing more work than the host, you probably want host-side progressive disclosure.</p>
+      <div class="callout">Hybrid: Host-side progressive disclosure + MCP-N capability tokens is a valid middle ground. The host fetches the capability index (cheap) and applies local RAG; the server still benefits from scoped auth and stateless scaling.</div>
+    </section>
+
+    <section id="hardening">
+      <h2>Production Hardening Checklist</h2>
+      <h3>Transport</h3>
+      <ul>
+        <li>Enforce TLS 1.2 or later.</li>
+        <li>Pin certificates for internal services.</li>
+        <li>Set TCP keepalive and connection timeouts.</li>
+      </ul>
+
+      <h3>Auth</h3>
+      <ul>
+        <li>Protect the server signing key and client private keys like any signing key: secret-manager or OS key store, never in source control. (The shipped design has no shared HMAC secret to rotate; rotating the server signing key invalidates all outstanding tokens.)</li>
+        <li>Keep the <code>clients.json</code> registry accurate — it is the authorization source of truth at AUTH time; removing a <code>cid</code> revokes that client's ability to mint new tokens.</li>
+        <li>Implemented already: every issued token carries a <code>jti</code>, and AUTH credentials are nonce-protected. Add a token-level replay cache only for high-security deployments that need one.</li>
+        <li>Issue tokens with the minimum necessary scopes.</li>
+        <li>Set token expiry to 15 minutes or less.</li>
+      </ul>
+
+      <h3>Server</h3>
+      <ul>
+        <li>Set per-connection read timeouts.</li>
+        <li>Limit max payload size (e.g., 1 MB) to prevent memory exhaustion.</li>
+        <li>Rate-limit per <code>cid</code> and per tool.</li>
+        <li>Run each tool in a sandboxed subprocess or container.</li>
+        <li>Enforce tool execution timeouts.</li>
+        <li>Use a bounded per-connection outbound queue (recommended capacity: 256 messages). If the queue is full, apply backpressure to the handler or drop the oldest notification with a <code>queue_full</code> error on the dropped item. Never silently buffer unbounded <code>PING</code>/<code>PONG</code> or <code>TOOL_RESULT</code> frames.</li>
+        <li>Enforce an inbound rate limit per connection (recommended: 100 msg/s). Exceeding the limit should trigger a <code>rate_limited</code> error response followed by a graceful close.</li>
+        <li>For SSE / HTTP/2 transports, stop reading new <code>TOOL_CALL</code> frames from a client if the outbound queue is full, rather than queueing indefinitely.</li>
+      </ul>
+
+      <h3>Logging & Audit</h3>
+      <ul>
+        <li>Log every <code>TOOL_CALL</code> with <code>cid</code>, <code>tool_id</code>, scopes, status, latency.</li>
+        <li>Redact tokens in logs (show only last 4 chars).</li>
+        <li>Ship logs to a centralized, tamper-evident store.</li>
+        <li>Alert on auth-failure spikes.</li>
+      </ul>
+
+      <h3>Client</h3>
+      <ul>
+        <li>Store client private keys in a secret manager or OS key store, not in plain files on disk.</li>
+        <li>Cache capability index with a short TTL (e.g., 30 seconds).</li>
+        <li>Validate tool arguments against the schema before calling.</li>
+        <li>Retry with exponential backoff on transient errors.</li>
+      </ul>
+    </section>
+
+    <section id="roadmap">
+      <h2>Roadmap</h2>
+      <h3>v1.0 — Stable Core (now)</h3>
+      <ul>
+        <li>Binary framing + 10 message types (8 core + TOOL_DEF / TOOL_DEF_RESULT)</li>
+        <li>Ed25519-signed capability tokens (the shipped "v2" auth design; this v1.0 document originally specified HMAC)</li>
+        <li>Progressive capability index</li>
+        <li>On-demand tool schema fetch (<code>TOOL_DEF</code> / <code>TOOL_DEF_RESULT</code>)</li>
+        <li>Asyncio reference server + CLI client</li>
+      </ul>
+
+      <h3>v1.1 — Production Ready</h3>
+      <ul>
+        <li>OAuth 2.1 / OIDC integration for token issuance</li>
+        <li>Token-level replay cache (AUTH-credential nonce replay protection and token <code>jti</code> already shipped)</li>
+        <li>TLS certificate pinning</li>
+        <li>Structured JSON logging + Prometheus metrics</li>
+        <li>Tool execution timeouts + sandboxing hooks</li>
+        <li>Gateway reference implementation (auth + routing + rate limiting)</li>
+      </ul>
+
+      <h3>v2.0 — Extended Ecosystem</h3>
+      <ul>
+        <li>Bidirectional streaming (<code>STREAM_CHUNK</code> / <code>STREAM_END</code>)</li>
+        <li>Tool composition: tools calling other tools with scoped capability tokens</li>
+        <li>Tool versioning: <code>tool_id</code> includes semver (<code>tools:echo@1.2.0</code>)</li>
+        <li>Binary payloads (Protocol Buffers / FlatBuffers) for large data</li>
+        <li>WebSocket and stdio transports</li>
+        <li>gRPC-compatible gateway</li>
+      </ul>
+    </section>
+
+    <section id="conclusion">
+      <h2>Conclusion</h2>
+      <p>MCP-N is an <strong>architectural replacement</strong> for MCP — not wire-compatible with it, so migration runs through the phased, gateway-first path in the Migration Guide. It:</p>
+      <ul>
+        <li>Reduces tool-context token consumption by roughly 83–88% in the worked example, and more when definitions are larger.</li>
+        <li>Maintains or improves model accuracy by bounding visible tools.</li>
+        <li>Adds explicit, scoped, stateless authentication.</li>
+        <li>Enables horizontal scaling and serverless deployment.</li>
+        <li>Uses a compact 5-byte binary header with UTF-8 JSON payloads (a deliberate hybrid; pure binary payloads were rejected for v1).</li>
+      </ul>
+      <p>A working reference implementation exists and was re-verified end to end on 2026-11-02 (see Verified Test Results): framing, handshake, capability index, on-demand schema fetch, scoped tool calls, and the invoke-scope boundary all behave as documented here. Stated plainly, its limits are: the implementation has evolved to the v2 Ed25519 auth design this edition now describes; scope enforcement covers <code>TOOL_CALL</code> today, with <code>CAPS</code>/<code>TOOL_DEF</code> gating in progress; resources and prompts are designed but not yet implemented. The protocol is extensible: new message types, transports, and auth mechanisms can be added without breaking existing clients.</p>
+      <div class="callout ok">
+        <strong>Current MCP is like IRC</strong> — broadcast, session-bound, text-heavy.<br>
+        <strong>MCP-N is like modern APIs</strong> — scoped, stateless, efficient, scalable.
+      </div>
+    </section>
+  </div>
+</main>
+<footer>
+  MCP-N (Nexus Protocol) Technical Reference • Revised edition reconciled against the shipped implementation, 2026-11-02 • Implementation location: <code>c:\Users\Cho-zen\mcp2\</code>
+</footer>
+</body>
+</html>

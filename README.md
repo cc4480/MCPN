@@ -1,0 +1,117 @@
+# MCPN
+
+MCP Nexus. Early protocol by Carlos Alejandro Cuellar, before MCP3.
+
+Status: draft release candidate. Private review only. Not published.
+License: not decided yet. No license is granted by this folder.
+See LICENSE-DECISION-PENDING.md.
+
+## What it is
+
+MCPN gives a model tool discovery and tool invocation with less context.
+The client first receives a compact capability index. The client then
+fetches one tool schema only when needed. The client then calls the tool.
+
+Design points:
+
+- Progressive disclosure: index first, schema on demand, call last.
+- Scoped capability tokens: list scope and invoke scope are separate.
+- Per-tool actions: a tool can require more than the global invoke scope.
+- Ed25519 keys: client keypairs, a public-key client registry, and
+  server-signed capability tokens. No shared secret.
+- Stateless verification: the server verifies each presented token.
+- Small wire format: 5-byte binary header plus UTF-8 JSON payload.
+- Honest economics: about 83 to 88 percent reduction at the reference
+  document inputs, rising when tool definitions are larger.
+
+Tools only today. Resources and prompts are planned, not implemented.
+
+## Architecture
+
+See ARCHITECTURE.md for the full layout. Short form:
+
+    client.py --HELLO/AUTH--> server.py
+    client.py <--capability token-- server.py
+    client.py --CAPS (list scope)--> compact index
+    client.py --TOOL_DEF (list scope)--> one schema
+    client.py --TOOL_CALL (invoke scope + per-tool actions)--> result
+
+Files:
+
+- protocol.py: wire framing, message types, 1 MiB implementation cap.
+- crypto.py: Ed25519 token sign, verify, and key loading.
+- server.py: reference server, scope gates, demo tools echo and add.
+- client.py: reference command line client.
+- keygen.py: server, issuer, and client key generation.
+- mint_token.py: out-of-band bearer token minting for the auth layer.
+- adapter.py: dual-era MCP client adapter helpers.
+- docs/MCPN_REFERENCE_revised.html: revised technical reference,
+  reconciled to the shipped Ed25519 implementation on 2026-11-02.
+
+## Install
+
+Python 3.10 or newer.
+
+    python3 -m venv .venv
+    . .venv/bin/activate
+    pip install -r requirements.txt
+
+Optional adapter dependency, only for the streamable HTTP adapter path:
+
+    pip install -r requirements-adapter.txt
+
+## Example
+
+Generate keys. Generated key files and clients.json are secrets or
+registries. Never commit them. The .gitignore already excludes them.
+
+    python keygen.py server --key-out server_key.pem --pub-out server_pub.pem
+    python keygen.py client --cid cli-demo --key-out client_key.pem --clients clients.json
+
+Start the server in one terminal:
+
+    python server.py --host 127.0.0.1 --port 8080 --clients clients.json --signing-key server_key.pem
+
+Call a tool from a second terminal:
+
+    python client.py --client-key client_key.pem --server-pubkey server_pub.pem --tool echo --arg msg=hello
+
+Expected result shape:
+
+    result: {
+      "echo": "hello"
+    }
+
+List tools, or fetch one schema:
+
+    python client.py --client-key client_key.pem --server-pubkey server_pub.pem
+    python client.py --client-key client_key.pem --server-pubkey server_pub.pem --tool-def add
+
+## Tests
+
+    python run_tests.py
+
+Suites: fragmentation regression 6 checks, adapter regression 6 checks,
+scope enforcement 17 checks, roundtrip 20 checks. Total 49 checks.
+
+Known test limits: older auth, mint, and conformance suites from the
+working tree are not in this release candidate. They failed on the
+build machine for environment and SDK reasons that also reproduced on
+the original tree. Rust proxy suites need the mcpn-proxy binary and
+self-skip without it. Neither limit is hidden. See UPGRADES.md.
+
+## Pending decisions
+
+These stay with the author. Nothing here silently decides them:
+
+1. License: MIT, Apache 2.0, or another choice.
+2. AUTH_RESULT message type: auth replies travel on AUTH today.
+3. Request-correlation IDs: no correlation field is specified today.
+4. Normative payload cap: the implementation enforces 1 MiB, the
+   document sets no spec-level cap today.
+5. Public name is MCPN. Full name MCP Nexus.
+
+## Security
+
+See SECURITY.md. Report issues privately to the author until a public
+security contact is decided.

@@ -1,0 +1,29 @@
+# Secrets and registries: never commit
+*.pem
+*.key
+clients.json
+secret.txt
+.env
+.env.*
+*.token
+
+# Runtime state
+*.log
+logs/
+handles/
+receipts/
+approvals.json
+audit.jsonl
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/

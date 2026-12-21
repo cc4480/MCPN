@@ -1,0 +1,2 @@
+# Optional: only for adapter.py streamable HTTP path
+mcp>=1
