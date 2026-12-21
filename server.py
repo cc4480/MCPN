@@ -34,8 +34,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import crypto  # noqa: E402
 from protocol import (  # noqa: E402
-    AUTH, CAPS, CAPS_RESULT, HELLO, PING, PONG, ProtocolError, TOOL_CALL,
-    TOOL_DEF, TOOL_DEF_RESULT, TOOL_RESULT, async_decode_message, encode_message,
+    AUTH, AUTH_RESULT, CAPS, CAPS_RESULT, HELLO, MAX_MESSAGE_SIZE, PING, PONG,
+    PROTOCOL_VERSION, ProtocolError, TOOL_CALL, TOOL_DEF, TOOL_DEF_RESULT,
+    TOOL_RESULT, VERSION, async_decode_message, encode_message,
 )
 from crypto import peek_payload, sign_token, verify_token  # noqa: E402
 
@@ -239,6 +240,8 @@ class MCPServer:
             hello = await asyncio.wait_for(async_decode_message(reader), timeout=self.idle_timeout)
             if hello["type"] != HELLO:
                 raise ProtocolError(f"expected HELLO, got {hello['type']}")
+            features = hello["payload"].get("features") or []
+            auth_reply_type = AUTH_RESULT if "auth_result" in features else AUTH
 
             auth = await asyncio.wait_for(async_decode_message(reader), timeout=self.idle_timeout)
             if auth["type"] != AUTH:
@@ -249,13 +252,13 @@ class MCPServer:
 
             creds = self._authenticate(credential)
             if creds is None:
-                await self._send(AUTH, {"ok": False, "error": "bad_or_expired_credential", "code": 401}, writer)
+                await self._send(auth_reply_type, {"ok": False, "error": "bad_or_expired_credential", "code": 401, "protocol": PROTOCOL_VERSION, "version": VERSION}, writer)
                 return
             token, granted = self._issue_token(creds)
             if not granted:
-                await self._send(AUTH, {"ok": False, "error": "no authorized scopes", "code": 403}, writer)
+                await self._send(auth_reply_type, {"ok": False, "error": "no authorized scopes", "code": 403, "protocol": PROTOCOL_VERSION, "version": VERSION}, writer)
                 return
-            await self._send(AUTH, {"ok": True, "token": token, "scopes": granted}, writer)
+            await self._send(auth_reply_type, {"ok": True, "token": token, "scopes": granted, "protocol": PROTOCOL_VERSION, "version": VERSION, "max_message_size": MAX_MESSAGE_SIZE, "features": ["auth_result", "correlation_id"]}, writer)
 
             while True:
                 try:
@@ -265,16 +268,16 @@ class MCPServer:
                     continue
                 t = msg["type"]
                 if t == PING:
-                    await self._send(PONG, {}, writer)
+                    await self._send(PONG, {}, writer, req_id=msg["payload"].get("id"))
                 elif t == CAPS:
                     caps_creds = self._verify_capability(msg["payload"])
                     if not caps_creds:
-                        await self._send(CAPS_RESULT, {"ok": False, "error": "unauthorized", "code": 401}, writer)
+                        await self._send(CAPS_RESULT, {"ok": False, "error": "unauthorized", "code": 401}, writer, req_id=msg["payload"].get("id"))
                         continue
                     if "mcp:tools:list" not in caps_creds.get("scopes", []):
-                        await self._send(CAPS_RESULT, {"ok": False, "error": "missing_list_scope", "code": 403}, writer)
+                        await self._send(CAPS_RESULT, {"ok": False, "error": "missing_list_scope", "code": 403}, writer, req_id=msg["payload"].get("id"))
                         continue
-                    await self._send(CAPS_RESULT, {"ok": True, "tools": self.capability_index()}, writer)
+                    await self._send(CAPS_RESULT, {"ok": True, "tools": self.capability_index()}, writer, req_id=msg["payload"].get("id"))
                 elif t == TOOL_DEF:
                     await self._handle_tool_def(msg["payload"], writer)
                 elif t == TOOL_CALL:
@@ -282,50 +285,54 @@ class MCPServer:
                 else:
                     raise ProtocolError(f"unexpected {t} after auth")
 
-    async def _send(self, t, payload, writer):
+    async def _send(self, t, payload, writer, req_id=None):
+        if req_id is not None:
+            payload = {**payload, "id": req_id}
         writer.write(encode_message(t, payload))
         await writer.drain()
 
     async def _handle_tool_def(self, payload, writer):
+        req_id = payload.get("id")
         token = payload.get("token")
         tool_id = payload.get("tool_id")
         if not token or not tool_id:
-            await self._send(TOOL_DEF_RESULT, {"ok": False, "error": "missing token or tool_id", "code": 401}, writer)
+            await self._send(TOOL_DEF_RESULT, {"ok": False, "error": "missing token or tool_id", "code": 401}, writer, req_id=req_id)
             return
         creds = verify_token(token, self.public_key)
         if not creds:
-            await self._send(TOOL_DEF_RESULT, {"ok": False, "error": "unauthorized", "code": 401}, writer)
+            await self._send(TOOL_DEF_RESULT, {"ok": False, "error": "unauthorized", "code": 401}, writer, req_id=req_id)
             return
         if "mcp:tools:list" not in creds.get("scopes", []):
-            await self._send(TOOL_DEF_RESULT, {"ok": False, "error": "missing_list_scope", "code": 403}, writer)
+            await self._send(TOOL_DEF_RESULT, {"ok": False, "error": "missing_list_scope", "code": 403}, writer, req_id=req_id)
             return
         tool = self.tools.get(tool_id)
         if not tool:
-            await self._send(TOOL_DEF_RESULT, {"ok": False, "error": "schema_not_found", "code": 404}, writer)
+            await self._send(TOOL_DEF_RESULT, {"ok": False, "error": "schema_not_found", "code": 404}, writer, req_id=req_id)
             return
-        await self._send(TOOL_DEF_RESULT, {"ok": True, "tool_id": tool_id, "schema": tool["schema"], "actions": tool["actions"]}, writer)
+        await self._send(TOOL_DEF_RESULT, {"ok": True, "tool_id": tool_id, "schema": tool["schema"], "actions": tool["actions"]}, writer, req_id=req_id)
 
     async def _handle_tool_call(self, payload, writer):
+        req_id = payload.get("id")
         token = payload.get("token")
         tool_id = payload.get("tool_id")
         args = payload.get("args") or {}
         if not token or not tool_id:
-            await self._send(TOOL_RESULT, {"ok": False, "error": "missing token or tool_id", "code": 401}, writer)
+            await self._send(TOOL_RESULT, {"ok": False, "error": "missing token or tool_id", "code": 401}, writer, req_id=req_id)
             return
         creds = verify_token(token, self.public_key)
         if not creds:
-            await self._send(TOOL_RESULT, {"ok": False, "error": "unauthorized", "code": 401}, writer)
+            await self._send(TOOL_RESULT, {"ok": False, "error": "unauthorized", "code": 401}, writer, req_id=req_id)
             return
         if "mcp:tools:invoke" not in creds.get("scopes", []):
-            await self._send(TOOL_RESULT, {"ok": False, "error": "missing_invoke_scope", "code": 403}, writer)
+            await self._send(TOOL_RESULT, {"ok": False, "error": "missing_invoke_scope", "code": 403}, writer, req_id=req_id)
             return
         tool = self.tools.get(tool_id)
         if not tool:
-            await self._send(TOOL_RESULT, {"ok": False, "error": "tool_not_found", "code": 404}, writer)
+            await self._send(TOOL_RESULT, {"ok": False, "error": "tool_not_found", "code": 404}, writer, req_id=req_id)
             return
         missing_actions = [a for a in tool.get("actions", []) if a not in creds.get("scopes", [])]
         if missing_actions:
-            await self._send(TOOL_RESULT, {"ok": False, "error": "missing_action_scope", "code": 403}, writer)
+            await self._send(TOOL_RESULT, {"ok": False, "error": "missing_action_scope", "code": 403}, writer, req_id=req_id)
             return
         schema = tool.get("schema")
         if schema is not None:
@@ -333,15 +340,15 @@ class MCPServer:
             try:
                 jsonschema.validate(instance=args, schema=schema)
             except jsonschema.ValidationError as e:
-                await self._send(TOOL_RESULT, {"ok": False, "error": f"invalid arguments: {e.message}", "code": 400}, writer)
+                await self._send(TOOL_RESULT, {"ok": False, "error": f"invalid arguments: {e.message}", "code": 400}, writer, req_id=req_id)
                 return
         try:
             result = await asyncio.wait_for(asyncio.to_thread(tool["func"], **args), timeout=30)
-            await self._send(TOOL_RESULT, {"ok": True, "result": result}, writer)
+            await self._send(TOOL_RESULT, {"ok": True, "result": result}, writer, req_id=req_id)
         except asyncio.TimeoutError:
-            await self._send(TOOL_RESULT, {"ok": False, "error": "tool execution timed out", "code": 504}, writer)
+            await self._send(TOOL_RESULT, {"ok": False, "error": "tool execution timed out", "code": 504}, writer, req_id=req_id)
         except Exception as e:
-            await self._send(TOOL_RESULT, {"ok": False, "error": f"internal_error: {e}", "code": 500}, writer)
+            await self._send(TOOL_RESULT, {"ok": False, "error": f"internal_error: {e}", "code": 500}, writer, req_id=req_id)
 
 
 def _load_or_generate_signing_key(src):

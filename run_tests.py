@@ -13,6 +13,8 @@ SUITES = [
     "test_pairA_adapter.py",
     "test_scope_enforcement.py",
     "test_roundtrip.py",
+    "conformance/test_conformance.py",
+    "tests/test_interop.py",
 ]
 
 

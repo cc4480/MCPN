@@ -20,16 +20,21 @@ author, never silent protocol changes.
 6. Adapter dependency split into requirements-adapter.txt, so the
    core install stays cryptography plus jsonschema only.
 
-## Proposals, author decides
+## Decided and implemented 2026-12-21 (native MCPN order)
 
-1. AUTH_RESULT message type. Today auth replies travel on AUTH.
-   Adding a type is a wire change. Pending author decision.
-2. Request-correlation IDs. Needed for pipelined requests and clean
-   error matching. Wire change. Pending author decision.
-3. Normative payload cap. Implementation enforces 1 MiB. Making it
-   spec law, or changing the number, is an author decision.
-4. Resources and prompts. Planned scopes exist in the reference.
-   Implementation is new surface, not a bug fix.
+Author order: MCPN for everybody, implementable directly, no adapter
+required. Full record in DECISIONS.md, normative text in SPEC.md.
+
+1. AUTH_RESULT 0x0B, negotiated via HELLO features, legacy AUTH reply
+   preserved. Backward compatible.
+2. Correlation IDs: optional id, echoed everywhere including errors.
+3. Normative payload cap: 1 MiB spec law, lower server cap advertised.
+4. Resources and prompts: types 0x0C-0x13 and scopes reserved,
+   implementation still roadmap, tools only today.
+5. Native Python and TypeScript SDKs with examples, conformance
+   suite, cross-language interop suite, version stamp 0.1.0.
+
+## Proposals, author decides
 5. Per-entry CAPS filtering. Today list holders see the full index.
    Filtering by scope or action is a design choice with enumeration
    tradeoffs.
@@ -40,14 +45,14 @@ author, never silent protocol changes.
    A rotation protocol, expiry, and revocation list are design work.
 8. Rate limiting and connection limits on the reference server.
    Good hardening, but defaults are policy, not bug fixes.
-9. Package layout with pyproject and a console entry point. Do this
-   after the license decision, so metadata is written once, right.
+9. Package registry publishing (PyPI, npm) and console entry points.
+   SDK package metadata exists; publishing is an author decision.
 10. CI workflow. Add after the repo home and license are settled.
 11. Restore the older auth, mint, and conformance suites. They failed
     for environment and SDK reasons on the original tree too. Fixing
     them is real work with its own receipt, not a release-day edit.
-12. Version stamp and changelog. Start at the first tagged release,
-    once the author picks the version number.
+12. Changelog and first tagged release. Version stamp 0.1.0 exists;
+    tagging is an author decision.
 
 ## Explicitly not proposed here
 

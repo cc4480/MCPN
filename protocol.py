@@ -16,11 +16,23 @@ Message types:
     PONG           0x08  keepalive reply
     TOOL_DEF       0x09  C->S fetch full tool schema (progressive disclosure)
     TOOL_DEF_RESULT 0x0A S->C tool schema / error
+    AUTH_RESULT    0x0B S->C auth outcome (only when negotiated, see SPEC.md)
+
+Version: MCPN 0.1.0, wire protocol "mcpn/0.1". Optional payload field
+"id" is a request-correlation ID echoed by responders. Normative cap:
+MAX_MESSAGE_SIZE (1 MiB); see SPEC.md section 3.
 """
 import json
 import struct
 
-HELLO, AUTH, CAPS, CAPS_RESULT, TOOL_CALL, TOOL_RESULT, PING, PONG, TOOL_DEF, TOOL_DEF_RESULT = range(0x01, 0x0B)
+HELLO, AUTH, CAPS, CAPS_RESULT, TOOL_CALL, TOOL_RESULT, PING, PONG, TOOL_DEF, TOOL_DEF_RESULT, AUTH_RESULT = range(0x01, 0x0C)
+
+VERSION = "0.1.0"
+PROTOCOL_VERSION = "mcpn/0.1"
+# Reserved for the resources/prompts roadmap (SPEC.md section 9). Not implemented.
+RESERVED_TYPES = {0x0C: "RESOURCES", 0x0D: "RESOURCES_RESULT", 0x0E: "RESOURCE_READ",
+                  0x0F: "RESOURCE_RESULT", 0x10: "PROMPTS", 0x11: "PROMPTS_RESULT",
+                  0x12: "PROMPT_GET", 0x13: "PROMPT_RESULT"}
 
 TYPE_NAMES = {
     HELLO: "HELLO",
@@ -33,6 +45,7 @@ TYPE_NAMES = {
     PONG: "PONG",
     TOOL_DEF: "TOOL_DEF",
     TOOL_DEF_RESULT: "TOOL_DEF_RESULT",
+    AUTH_RESULT: "AUTH_RESULT",
 }
 
 MAX_MESSAGE_SIZE = 1 * 1024 * 1024  # 1 MiB

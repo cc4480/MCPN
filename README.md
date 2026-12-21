@@ -2,7 +2,7 @@
 
 MCP Nexus. Early protocol by Carlos Alejandro Cuellar, before MCP3.
 
-Status: draft release candidate. Private review only. Not published.
+Status: draft, version 0.1.0, wire protocol mcpn/0.1. Private review only. Not published.
 License: Apache License, Version 2.0. See LICENSE and NOTICE.
 Copyright 2026 Carlos Alejandro Cuellar.
 
@@ -24,7 +24,23 @@ Design points:
 - Honest economics: about 83 to 88 percent reduction at the reference
   document inputs, rising when tool definitions are larger.
 
-Tools only today. Resources and prompts are planned, not implemented.
+Tools only today. Resources and prompts are reserved in the spec
+(message types and scopes), not implemented.
+
+## Native SDKs, no adapter required
+
+MCPN is implementable directly. Spec: SPEC.md. Decisions: DECISIONS.md.
+
+- Python SDK: sdk/python (package mcpn, server and client).
+- TypeScript SDK: sdk/typescript (package mcpn, zero runtime
+  dependencies, server and client).
+- Examples: examples/python and examples/typescript.
+- Conformance: conformance/test_conformance.py.
+- Cross-language interop: tests/test_interop.py (Python client to
+  TypeScript server and back, same keys, same wire).
+
+adapter.py is legacy-MCP migration only. Nobody needs it to implement
+or use MCPN.
 
 ## Architecture
 
@@ -92,7 +108,8 @@ List tools, or fetch one schema:
     python run_tests.py
 
 Suites: fragmentation regression 6 checks, adapter regression 6 checks,
-scope enforcement 17 checks, roundtrip 20 checks. Total 49 checks.
+scope enforcement 17 checks, roundtrip 20 checks, conformance 17 checks,
+cross-language interop 11 checks. Total 77 checks. Interop needs node.
 
 Known test limits: older auth, mint, and conformance suites from the
 working tree are not in this release candidate. They failed on the
@@ -100,15 +117,19 @@ build machine for environment and SDK reasons that also reproduced on
 the original tree. Rust proxy suites need the mcpn-proxy binary and
 self-skip without it. Neither limit is hidden. See UPGRADES.md.
 
-## Pending decisions
+## Decisions
 
-These stay with the author. Nothing here silently decides them:
+Decided 2026-12-21, full record in DECISIONS.md, normative text in
+SPEC.md:
 
-1. AUTH_RESULT message type: auth replies travel on AUTH today.
-2. Request-correlation IDs: no correlation field is specified today.
-3. Normative payload cap: the implementation enforces 1 MiB, the
-   document sets no spec-level cap today.
-4. Public name is MCPN. Full name MCP Nexus.
+1. AUTH_RESULT (0x0B) exists, negotiated via HELLO features; legacy
+   clients still receive the AUTH reply. Backward compatible.
+2. Correlation IDs: optional id field, echoed by responders.
+   Backward compatible.
+3. Payload cap 1 MiB is normative. Breaking only for oversize peers.
+4. Resources and prompts types and scopes reserved, not implemented.
+5. Version stamp 0.1.0 / mcpn/0.1 in HELLO and the auth reply.
+6. Public name is MCPN. Full name MCP Nexus.
 
 ## Security
 

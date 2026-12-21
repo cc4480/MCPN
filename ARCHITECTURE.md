@@ -1,6 +1,7 @@
 # MCPN Architecture
 
-Status: draft. Tools only. Private review candidate.
+Status: draft, version 0.1.0, wire mcpn/0.1. Tools only. Private review candidate.
+Normative spec: SPEC.md. Decision record: DECISIONS.md.
 Public name MCPN, full name MCP Nexus. Early version before MCP3.
 MCP3 is a separate private hardened successor and is not in this folder.
 
@@ -19,9 +20,10 @@ progressive disclosure and adds scoped authorization below the model.
 3. Server checks the cid against clients.json, verifies the signature
    with the registered public key, rejects replayed nonces, and grants
    only requested scopes that are both allowed and registered.
-4. Server returns a server-signed capability token. Auth replies travel
-   on the AUTH message type today. A dedicated AUTH_RESULT type is a
-   pending author decision.
+4. Server returns a server-signed capability token. Clients that
+   negotiate the auth_result feature get an AUTH_RESULT reply; legacy
+   clients get the AUTH reply, unchanged. The reply stamps protocol,
+   version, max_message_size, and server features.
 5. CAPS: requires mcp:tools:list. Returns the compact index, name to
    description and actions. Refused without list scope, before any
    tool existence is revealed.
@@ -46,12 +48,12 @@ grant filter only grants the two allowed scopes.
 ## Wire format
 
 5-byte binary header plus UTF-8 JSON payload. Message types include
-HELLO, AUTH, CAPS, CAPS_RESULT, TOOL_DEF, TOOL_DEF_RESULT, TOOL_CALL,
-and TOOL_RESULT. The async decoder reassembles fragmented TCP reads.
-Implementation cap: 1 MiB maximum message, enforced on encode and on
-both decode paths. A normative spec-level cap is a pending author
-decision. No request-correlation ID is specified today; that is also
-a pending author decision.
+HELLO, AUTH, AUTH_RESULT, CAPS, CAPS_RESULT, TOOL_DEF, TOOL_DEF_RESULT,
+TOOL_CALL, and TOOL_RESULT. Types 0x0C-0x13 are reserved for resources
+and prompts. The async decoder reassembles fragmented TCP reads.
+Normative cap: 1 MiB maximum payload, enforced on encode and on both
+decode paths; servers may advertise a lower max_message_size.
+Optional correlation id on any request, echoed by responders.
 
 ## Trust model
 
@@ -70,8 +72,13 @@ a pending author decision.
 - client.py: reference CLI, progressive disclosure flow.
 - keygen.py: server, issuer, client keys. Private keys written 0600.
 - mint_token.py: issuer-signed bearer tokens for the auth layer.
-- adapter.py: dual-era MCP adapter. The MCP 1.x unpack bug is fixed
-  and regression-tested. Session id recovery works for bare 3-tuples.
+- adapter.py: dual-era MCP adapter, legacy migration only. Nobody
+  needs it to implement MCPN.
+- sdk/python: native Python SDK, server and client.
+- sdk/typescript: native TypeScript SDK, zero runtime dependencies.
+- examples/: runnable native server and client in both languages.
+- conformance/: normative conformance suite. tests/: cross-language
+  interop suite.
 
 ## Economics
 

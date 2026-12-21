@@ -25,8 +25,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import crypto  # noqa: E402
 from protocol import (  # noqa: E402
-    AUTH, CAPS, CAPS_RESULT, HELLO, TOOL_CALL, TOOL_DEF, TOOL_DEF_RESULT,
-    TOOL_RESULT, decode_message, encode_message,
+    AUTH, AUTH_RESULT, CAPS, CAPS_RESULT, HELLO, PROTOCOL_VERSION, TOOL_CALL,
+    TOOL_DEF, TOOL_DEF_RESULT, TOOL_RESULT, decode_message, encode_message,
 )
 
 
@@ -70,7 +70,7 @@ def main():
     srv = socket.create_connection((args.host, args.port), timeout=10)
     rfile = srv.makefile("rb")
     try:
-        srv.sendall(encode_message(HELLO, {"identity": {"cid": args.cid, "client": args.client}}))
+        srv.sendall(encode_message(HELLO, {"protocol": PROTOCOL_VERSION, "features": ["auth_result", "correlation_id"], "identity": {"cid": args.cid, "client": args.client}}))
 
         now = datetime.now(timezone.utc).timestamp()
         credential = crypto.sign_token({
@@ -84,7 +84,7 @@ def main():
         srv.sendall(encode_message(AUTH, {"credential": credential}))
 
         resp = decode_message(rfile)
-        if resp["type"] != AUTH or not resp["payload"].get("ok"):
+        if resp["type"] not in (AUTH, AUTH_RESULT) or not resp["payload"].get("ok"):
             print("auth failed:", resp["payload"].get("error"))
             return 1
         token = resp["payload"]["token"]
@@ -92,7 +92,7 @@ def main():
             print("error: capability token failed verification")
             return 1
 
-        srv.sendall(encode_message(CAPS, {"token": token}))
+        srv.sendall(encode_message(CAPS, {"token": token, "id": "caps-1"}))
         caps = decode_message(rfile)
         if caps["type"] != CAPS_RESULT or not caps["payload"].get("ok"):
             print("caps failed:", caps["payload"].get("error"))
@@ -100,7 +100,7 @@ def main():
         tools = caps["payload"].get("tools", {})
 
         if args.tool_def:
-            srv.sendall(encode_message(TOOL_DEF, {"token": token, "tool_id": args.tool_def}))
+            srv.sendall(encode_message(TOOL_DEF, {"token": token, "tool_id": args.tool_def, "id": "def-1"}))
             resp = decode_message(rfile)
             if resp["type"] != TOOL_DEF_RESULT or not resp["payload"].get("ok"):
                 print("tool_def failed:", resp["payload"].get("error"))
@@ -126,7 +126,7 @@ def main():
             k, v = pair.split("=", 1)
             args_dict[k] = parse_value(v)
 
-        srv.sendall(encode_message(TOOL_CALL, {"token": token, "tool_id": args.tool, "args": args_dict}))
+        srv.sendall(encode_message(TOOL_CALL, {"token": token, "tool_id": args.tool, "args": args_dict, "id": "call-1"}))
         resp = decode_message(rfile)
         if resp["type"] != TOOL_RESULT:
             print(f"error: expected TOOL_RESULT, got {resp['type']}")

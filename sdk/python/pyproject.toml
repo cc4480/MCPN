@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mcpn"
+version = "0.1.0"
+description = "MCPN (MCP Nexus) native Python SDK: progressive tool disclosure with scoped Ed25519 capability tokens"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+dependencies = ["cryptography>=42", "jsonschema>=4"]
+
+[tool.setuptools]
+packages = ["mcpn"]
