@@ -1,6 +1,6 @@
 # Security Policy
 
-Status: draft, private review. Public security contact not decided yet.
+Status: early public draft. Public security contact not decided yet.
 Until the author publishes a contact, report issues privately to the
 author. Do not open a public issue with exploit detail before a
 contact and disclosure process exist.

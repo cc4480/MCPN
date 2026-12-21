@@ -1,6 +1,6 @@
 # Contributing
 
-Status: draft, private review. Licensed under the Apache License,
+Status: early public draft. Licensed under the Apache License,
 Version 2.0. See LICENSE and NOTICE. Unless you explicitly state
 otherwise, any contribution intentionally submitted for inclusion in
 this work is under the terms of that license, per Section 5.

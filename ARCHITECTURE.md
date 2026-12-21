@@ -1,6 +1,6 @@
 # MCPN Architecture
 
-Status: draft, version 0.1.0, wire mcpn/0.1. Tools only. Private review candidate.
+Status: early public draft, version 0.1.0, wire mcpn/0.1. Tools only.
 Normative spec: SPEC.md. Decision record: DECISIONS.md.
 Public name MCPN, full name MCP Nexus. Early version before MCP3.
 MCP3 is a separate private hardened successor and is not in this folder.

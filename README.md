@@ -2,7 +2,7 @@
 
 MCP Nexus. Early protocol by Carlos Alejandro Cuellar, before MCP3.
 
-Status: draft, version 0.1.0, wire protocol mcpn/0.1. Private review only. Not published.
+Status: early public draft, version 0.1.0, wire protocol mcpn/0.1. Tools only.
 License: Apache License, Version 2.0. See LICENSE and NOTICE.
 Copyright 2026 Carlos Alejandro Cuellar.
 
