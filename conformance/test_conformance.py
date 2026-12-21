@@ -41,7 +41,7 @@ def credential(key, scopes=("mcp:tools:list", "mcp:tools:invoke"), nonce=None):
     now = datetime.now(timezone.utc).timestamp()
     return crypto.sign_token({"cid": "cli-demo", "client": "conformance",
                               "scopes": list(scopes), "nonce": nonce or str(uuid.uuid4()),
-                              "nbf": now, "exp": now + 120}, key)
+                              "nbf": now, "exp": now + 60}, key)
 
 
 async def session(port, key, features=None, nonce=None):

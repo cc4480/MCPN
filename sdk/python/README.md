@@ -27,5 +27,11 @@ Client:
         print(client.caps())
         print(client.call("echo", {"msg": "hello"}))
 
-Keys come from the repo-root keygen.py. Wire spec: ../../SPEC.md.
+Server options include allowed_scopes, signing_kid,
+previous_signing_keys, revoked_jtis, revoked_cids, max_connections,
+handshake_timeout, nonce_cache_max, and rate limits. Client options
+include kid; caps() accepts query, tags, limit, and cursor, and
+caps_page() returns next_cursor and total. Keys come from the
+repo-root keygen.py (client --kid registers a rotation key list).
+Wire spec: ../../SPEC.md.
 Apache-2.0. Copyright 2026 Carlos Alejandro Cuellar.

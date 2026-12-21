@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+      - name: Secret-bearing filename check
+        run: |
+          if git ls-files | grep -E '\.(pem|key|token)$|(^|/)clients\.json$|(^|/)\.env'; then
+            echo "secret-bearing file tracked" >&2
+            exit 1
+          fi
+      - name: Run all suites (Python + Node interop)
+        run: python run_tests.py
+      - name: TypeScript SDK typecheck/build
+        working-directory: sdk/typescript
+        run: |
+          npm install --no-audit --no-fund
+          npm run build

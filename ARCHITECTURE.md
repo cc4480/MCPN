@@ -13,13 +13,17 @@ progressive disclosure and adds scoped authorization below the model.
 
 ## Flow
 
-1. HELLO: client identifies itself with cid and client name.
+1. HELLO: client identifies itself with cid and client name. Clients
+   negotiating srv_nonce get a HELLO challenge reply first; legacy
+   clients see the old flow unchanged.
 2. AUTH: client sends a short-lived credential signed with its own
    Ed25519 private key. Credential carries cid, client, requested
-   scopes, nonce, not-before, and expiry.
+   scopes, nonce, not-before, expiry (window at most 60 seconds),
+   optional kid, and the srv_nonce answer when challenged.
 3. Server checks the cid against clients.json, verifies the signature
-   with the registered public key, rejects replayed nonces, and grants
-   only requested scopes that are both allowed and registered.
+   with a registered active or retiring key, rejects replayed nonces
+   through a bounded post-verify cache, and grants only requested
+   scopes that are grammar-valid, registered, and policy-allowed.
 4. Server returns a server-signed capability token. Clients that
    negotiate the auth_result feature get an AUTH_RESULT reply; legacy
    clients get the AUTH reply, unchanged. The reply stamps protocol,
@@ -35,15 +39,18 @@ progressive disclosure and adds scoped authorization below the model.
 
 ## Scopes
 
-Allowed scopes today, exactly two:
+Base scopes:
 
 - mcp:tools:list: browse index and schemas.
 - mcp:tools:invoke: call tools.
 
-Resources and prompts scopes are planned, not implemented.
-Per-tool actions can name extra requirements. A token carrying a
-custom action can only be minted out of band today, because the AUTH
-grant filter only grants the two allowed scopes.
+Custom scopes follow the grammar mcp:<surface>:<action> or
+tool:<name>:<action>, no wildcards. Grant rule: requested, registered
+for the client, and allowed by server policy. Reserved resources and
+prompts scopes are never granted in 0.1. Per-tool actions beyond the
+base pair are visibility actions: CAPS omits tools the token cannot
+see, and TOOL_DEF answers not found for them, same rule both places.
+CAPS supports query, tags, limit, cursor, and carries schema_digest.
 
 ## Wire format
 
@@ -61,7 +68,10 @@ Optional correlation id on any request, echoed by responders.
 - clients.json holds public keys and registered scopes only.
 - Capability tokens are signed by the server key and verified by the
   client against the server public key before use.
-- Credential nonces are cached for replay rejection.
+- Credential nonces are cached for replay rejection, bounded, and
+  inserted only after verification. Post-AUTH token verification is
+  stateless. Handshake timeout, connection cap, and per-IP/per-cid
+  rate buckets bound abuse by default.
 - Scope decisions are deterministic code. No model decides allow or deny.
 
 ## Components

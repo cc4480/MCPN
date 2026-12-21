@@ -1,5 +1,8 @@
 # MCPN
 
+Independent, unofficial experiment — not affiliated with or a successor
+to the Model Context Protocol.
+
 MCP Nexus. Early protocol by Carlos Alejandro Cuellar, before MCP3.
 
 Status: early public draft, version 0.1.0, wire protocol mcpn/0.1. Tools only.
@@ -19,7 +22,8 @@ Design points:
 - Per-tool actions: a tool can require more than the global invoke scope.
 - Ed25519 keys: client keypairs, a public-key client registry, and
   server-signed capability tokens. No shared secret.
-- Stateless verification: the server verifies each presented token.
+- Stateless verification: post-AUTH token verification is stateless;
+  AUTH keeps a bounded replay-rejection nonce cache.
 - Small wire format: 5-byte binary header plus UTF-8 JSON payload.
 - Honest economics: about 83 to 88 percent reduction at the reference
   document inputs, rising when tool definitions are larger.
@@ -54,7 +58,8 @@ See ARCHITECTURE.md for the full layout. Short form:
 
 Files:
 
-- protocol.py: wire framing, message types, 1 MiB implementation cap.
+- protocol.py: wire framing, message types, normative 1 MiB cap,
+  canonical JSON.
 - crypto.py: Ed25519 token sign, verify, and key loading.
 - server.py: reference server, scope gates, demo tools echo and add.
 - client.py: reference command line client.
@@ -109,7 +114,9 @@ List tools, or fetch one schema:
 
 Suites: fragmentation regression 6 checks, adapter regression 6 checks,
 scope enforcement 17 checks, roundtrip 20 checks, conformance 17 checks,
-cross-language interop 11 checks. Total 77 checks. Interop needs node.
+cross-language interop 25 checks, panel pass 30 checks. Total 121 checks.
+Interop needs node. CI (.github/workflows/ci.yml) runs every suite on
+Python 3.10 and 3.12 with Node 22, plus the TypeScript build.
 
 Known test limits: older auth, mint, and conformance suites from the
 working tree are not in this release candidate. They failed on the
@@ -130,6 +137,13 @@ SPEC.md:
 4. Resources and prompts types and scopes reserved, not implemented.
 5. Version stamp 0.1.0 / mcpn/0.1 in HELLO and the auth reply.
 6. Public name is MCPN. Full name MCP Nexus.
+7. Panel pass (2026-12-21): canonical JSON with golden vectors,
+   negotiated srv_nonce challenge, kid rotation and revocation,
+   custom-scope policy grammar (no wildcards), CAPS visibility
+   filtering with query/tags/limit/cursor and schema_digest, rate
+   limit and connection defaults, bounded post-verify nonce cache,
+   credential window at most 60 seconds, TypeScript strict schema
+   subset with validator hook, CI. PyPI/npm publishing held.
 
 ## Security
 

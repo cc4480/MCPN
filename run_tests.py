@@ -15,6 +15,7 @@ SUITES = [
     "test_roundtrip.py",
     "conformance/test_conformance.py",
     "tests/test_interop.py",
+    "tests/test_panel_pass.py",
 ]
 
 

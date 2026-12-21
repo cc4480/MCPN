@@ -26,7 +26,18 @@ Client:
     console.log(await client.call("echo", { msg: "hello" }));
     client.close();
 
-Note: argument validation in this SDK covers required fields and primitive
-types; full JSON Schema validation is on the roadmap. The Python SDK does
-full JSON Schema today. Wire spec: ../../SPEC.md.
+Argument validation is a strict documented subset (type, properties,
+required, additionalProperties, enum, const, minimum, maximum,
+exclusiveMinimum/Maximum, minLength, maxLength, pattern, items,
+minItems, maxItems). Unsupported validation keywords fail closed
+unless you pass a validator hook in server options, for example Ajv,
+which then owns full JSON Schema. Zero runtime dependencies either
+way. The Python SDK validates full JSON Schema today; schemas inside
+the subset get identical verdicts in both SDKs.
+
+Server options include allowedScopes, signingKid,
+previousSigningKeys, revokedJtis, revokedCids, maxConnections,
+handshakeTimeoutMs, idleTimeoutMs, nonceCacheMax, rate limits, and
+validator. Client options include kid and srvNonceTimeoutMs; caps()
+accepts query, tags, limit, and cursor. Wire spec: ../../SPEC.md.
 Apache-2.0. Copyright 2026 Carlos Alejandro Cuellar.

@@ -70,7 +70,7 @@ def _read_exact(stream, n: int) -> bytes:
 def encode_message(msg_type: int, payload: dict) -> bytes:
     if msg_type not in TYPE_NAMES:
         raise ProtocolError(f"unknown type {msg_type}")
-    body = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+    body = canonical_json(payload)
     if len(body) > MAX_MESSAGE_SIZE:
         raise ProtocolError(f"payload too large: {len(body)} bytes (max {MAX_MESSAGE_SIZE})")
     return struct.pack("<I", len(body)) + bytes([msg_type]) + body
@@ -127,3 +127,74 @@ async def async_decode_message(stream) -> dict:
 
 def message_type_name(msg_type: int) -> str:
     return TYPE_NAMES.get(msg_type, f"0x{msg_type:02x}")
+
+
+def _format_float_js(value: float) -> str:
+    """ECMAScript Number::toString for finite floats.
+
+    MCPN canonical JSON uses this spelling in every language so signed
+    bytes do not drift between Python repr and JavaScript JSON.stringify
+    (1.0, 1e16, and 1e-6 are the classic traps).
+    """
+    import math
+    from decimal import Decimal
+
+    if not math.isfinite(value):
+        raise ProtocolError("non-finite numbers are not valid MCPN JSON")
+    if value == 0:
+        return "0"
+    sign = "-" if value < 0 else ""
+    dec = Decimal(repr(abs(value))).normalize()
+    digits = "".join(str(d) for d in dec.as_tuple().digits)
+    # value = digits * 10^exp10; n is position of decimal point after
+    # the first digit in ECMAScript's formulation (value = 0.digits*10^n
+    # equivalently digits with point after n-k digits).
+    exp10 = dec.as_tuple().exponent
+    k = len(digits)
+    n = k + exp10
+    if k <= n <= 21:
+        return sign + digits + "0" * (n - k)
+    if 0 < n <= 21:
+        return sign + digits[:n] + "." + digits[n:]
+    if -6 < n <= 0:
+        return sign + "0." + "0" * (-n) + digits
+    mantissa = digits if k == 1 else digits[0] + "." + digits[1:]
+    exponent = n - 1
+    return f"{sign}{mantissa}e{'+' if exponent >= 0 else '-'}{abs(exponent)}"
+
+
+def canonical_json(value) -> bytes:
+    """MCPN canonical JSON bytes (SPEC.md section 2.1).
+
+    UTF-8, object keys sorted by Unicode code point, no whitespace,
+    minimal string escapes, ECMAScript number spelling. Lone surrogates
+    and non-finite numbers are rejected. Integers outside the IEEE-754
+    safe range are rejected in signed/canonical contexts because other
+    languages cannot represent them exactly.
+    """
+    if value is None:
+        return b"null"
+    if value is True:
+        return b"true"
+    if value is False:
+        return b"false"
+    if isinstance(value, int):
+        if abs(value) > 9007199254740991:
+            raise ProtocolError("integer outside IEEE-754 safe range")
+        return str(value).encode("ascii")
+    if isinstance(value, float):
+        return _format_float_js(value).encode("ascii")
+    if isinstance(value, str):
+        if any(0xD800 <= ord(ch) <= 0xDFFF for ch in value):
+            raise ProtocolError("lone surrogate is not valid MCPN JSON")
+        return json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    if isinstance(value, (list, tuple)):
+        return b"[" + b",".join(canonical_json(v) for v in value) + b"]"
+    if isinstance(value, dict):
+        parts = []
+        for key in sorted(value.keys()):
+            if not isinstance(key, str):
+                raise ProtocolError("JSON object keys must be strings")
+            parts.append(canonical_json(key) + b":" + canonical_json(value[key]))
+        return b"{" + b",".join(parts) + b"}"
+    raise ProtocolError(f"unsupported JSON value: {type(value).__name__}")

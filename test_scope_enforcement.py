@@ -45,7 +45,7 @@ def make_credential(key, cid, scopes):
     now = datetime.now(timezone.utc).timestamp()
     return crypto.sign_token({
         "cid": cid, "client": "test", "scopes": list(scopes),
-        "nonce": str(uuid.uuid4()), "nbf": now, "exp": now + 120,
+        "nonce": str(uuid.uuid4()), "nbf": now, "exp": now + 60,
     }, key)
 
 
@@ -117,8 +117,8 @@ async def main():
           p.get("ok") is True and {"echo", "add"} <= set(p.get("tools", {})), str(p))
 
     p = await rpc(rf, wf, proto.CAPS, {"token": tok_f}, proto.CAPS_RESULT)
-    check("CAPS ok with full token, full index",
-          p.get("ok") is True and set(p.get("tools", {})) == {"echo", "add", "guarded", "vault"}, str(p))
+    check("CAPS filtered by visibility actions: vault hidden without custom action",
+          p.get("ok") is True and set(p.get("tools", {})) == {"echo", "add", "guarded"}, str(p))
 
     p = await rpc(rf, wf, proto.CAPS, {"token": tok_f + "x"}, proto.CAPS_RESULT)
     check("CAPS with tampered token still unauthorized 401",
@@ -165,7 +165,7 @@ async def main():
     now = datetime.now(timezone.utc).timestamp()
     direct = crypto.sign_token({
         "cid": "full", "client": "test", "scopes": [INVOKE, LIST, CUSTOM_ACTION],
-        "nbf": now, "exp": now + 120,
+        "nbf": now, "exp": now + 60,
     }, server_key)
     p = await rpc(rf, wf, proto.TOOL_CALL, {"token": direct, "tool_id": "vault", "args": {"msg": "open"}}, proto.TOOL_RESULT)
     check("token carrying the custom action can call the vault tool",

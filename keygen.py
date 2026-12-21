@@ -64,6 +64,8 @@ def main():
     cli.add_argument("--key-out", required=True)
     cli.add_argument("--clients", default="clients.json")
     cli.add_argument("--scopes", nargs="*", default=["mcp:tools:invoke", "mcp:tools:list"])
+    cli.add_argument("--kid", default=None, help="register under this key id (rotation list)")
+    cli.add_argument("--status", choices=["active", "retiring", "revoked"], default="active")
 
     args = ap.parse_args()
 
@@ -80,10 +82,22 @@ def main():
         if os.path.exists(args.clients):
             with open(args.clients, "r", encoding="utf-8") as f:
                 data = json.load(f)
-        data.setdefault("clients", {})[args.cid] = {
-            "public_key": public_pem(key.public_key()),
-            "scopes": list(args.scopes),
-        }
+        clients = data.setdefault("clients", {})
+        if args.kid:
+            entry = clients.get(args.cid, {})
+            keys = entry.get("keys")
+            if not keys and entry.get("public_key"):
+                keys = [{"kid": entry.get("kid"), "public_key": entry["public_key"],
+                         "status": "active"}]
+            keys = [k for k in (keys or []) if k.get("kid") != args.kid]
+            keys.append({"kid": args.kid, "public_key": public_pem(key.public_key()),
+                         "status": args.status})
+            clients[args.cid] = {"keys": keys, "scopes": list(args.scopes)}
+        else:
+            clients[args.cid] = {
+                "public_key": public_pem(key.public_key()),
+                "scopes": list(args.scopes),
+            }
         with open(args.clients, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
         print("wrote client private key: " + args.key_out)

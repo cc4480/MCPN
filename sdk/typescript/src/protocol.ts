@@ -13,7 +13,7 @@ export const Msg = {
 export interface Message { type: number; payload: Record<string, unknown>; }
 
 export function encodeMessage(type: number, payload: Record<string, unknown>): Buffer {
-  const body = Buffer.from(JSON.stringify(payload), "utf8");
+  const body = canonicalJson(payload);
   if (body.length > MAX_MESSAGE_SIZE) throw new Error(`payload too large: ${body.length}`);
   const header = Buffer.alloc(5);
   header.writeUInt32LE(body.length, 0);
@@ -39,4 +39,39 @@ export class Decoder {
     }
     return out;
   }
+}
+
+/** MCPN canonical JSON (SPEC.md section 2.1): sorted keys, no whitespace,
+ * minimal escapes, ECMAScript number spelling (JSON.stringify for
+ * primitives), UTF-8. Lone surrogates and non-finite numbers rejected. */
+export function canonicalJson(value: unknown): Buffer {
+  return Buffer.from(canonicalString(value), "utf8");
+}
+export function canonicalString(value: unknown): string {
+  if (value === null) return "null";
+  if (typeof value === "boolean") return value ? "true" : "false";
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) throw new Error("non-finite numbers are not valid MCPN JSON");
+    return JSON.stringify(value);
+  }
+  if (typeof value === "string") {
+    for (let i = 0; i < value.length; i++) {
+      const c = value.charCodeAt(i);
+      if (c >= 0xd800 && c <= 0xdbff) {
+        const next = value.charCodeAt(i + 1);
+        if (!(next >= 0xdc00 && next <= 0xdfff)) throw new Error("lone surrogate is not valid MCPN JSON");
+        i++;
+      } else if (c >= 0xdc00 && c <= 0xdfff) {
+        throw new Error("lone surrogate is not valid MCPN JSON");
+      }
+    }
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) return "[" + value.map(canonicalString).join(",") + "]";
+  if (typeof value === "object") {
+    const obj = value as Record<string, unknown>;
+    const keys = Object.keys(obj).filter((k) => obj[k] !== undefined).sort();
+    return "{" + keys.map((k) => canonicalString(k) + ":" + canonicalString(obj[k])).join(",") + "}";
+  }
+  throw new Error(`unsupported JSON value: ${typeof value}`);
 }

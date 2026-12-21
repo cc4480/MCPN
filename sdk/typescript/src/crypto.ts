@@ -3,6 +3,7 @@
 import { createPrivateKey, createPublicKey, sign, verify } from "node:crypto";
 import type { KeyObject } from "node:crypto";
 import { readFileSync, existsSync } from "node:fs";
+import { canonicalJson } from "./protocol.ts";
 
 export function b64url(data: Buffer): string {
   return data.toString("base64url");
@@ -26,7 +27,7 @@ export function loadPublicKey(valueOrPath: string): KeyObject {
 export function signToken(payload: Record<string, unknown>, key: KeyObject): string {
   const clean: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(payload)) if (v !== null && v !== undefined) clean[k] = v;
-  const seg = b64url(Buffer.from(JSON.stringify(clean), "utf8"));
+  const seg = b64url(canonicalJson(clean));
   const sig = sign(null, Buffer.from(seg, "ascii"), key);
   return `${seg}.${b64url(sig)}`;
 }
@@ -36,9 +37,11 @@ export function verifyToken(token: string, key: KeyObject): Record<string, unkno
     if (!seg || !sig) return null;
     if (!verify(null, Buffer.from(seg, "ascii"), key, b64urlDecode(sig))) return null;
     const payload = JSON.parse(b64urlDecode(seg).toString("utf8"));
+    if (typeof payload !== "object" || payload === null || Array.isArray(payload)) return null;
     const now = Date.now() / 1000;
-    if (payload.exp !== undefined && payload.exp < now) return null;
-    if (payload.nbf !== undefined && payload.nbf > now + 60) return null;
+    if (typeof payload.exp !== "number" || payload.exp < now) return null;
+    if (payload.nbf !== undefined &&
+        (typeof payload.nbf !== "number" || payload.nbf > now + 60)) return null;
     return payload;
   } catch {
     return null;

@@ -45,6 +45,10 @@ def main():
     ap.add_argument("--cid", default="cli-demo")
     ap.add_argument("--client", default="mcp-n-demo-client")
     ap.add_argument("--scope", action="append", default=["mcp:tools:invoke", "mcp:tools:list"])
+    ap.add_argument("--kid", default=None, help="client key id for rotation registries")
+    ap.add_argument("--caps-query", default=None)
+    ap.add_argument("--caps-tag", action="append", default=[])
+    ap.add_argument("--caps-limit", type=int, default=None)
     ap.add_argument("--client-key", default=None)
     ap.add_argument("--server-pubkey", default=None)
     ap.add_argument("--tool", default=None, help="tool id to call")
@@ -70,17 +74,31 @@ def main():
     srv = socket.create_connection((args.host, args.port), timeout=10)
     rfile = srv.makefile("rb")
     try:
-        srv.sendall(encode_message(HELLO, {"protocol": PROTOCOL_VERSION, "features": ["auth_result", "correlation_id"], "identity": {"cid": args.cid, "client": args.client}}))
-
+        srv.sendall(encode_message(HELLO, {"protocol": PROTOCOL_VERSION, "features": ["auth_result", "correlation_id", "srv_nonce"], "identity": {"cid": args.cid, "client": args.client}}))
+        srv_nonce = None
+        srv.settimeout(1.0)
+        try:
+            challenge = decode_message(rfile)
+            if challenge["type"] == HELLO:
+                srv_nonce = challenge["payload"].get("srv_nonce")
+        except (TimeoutError, OSError):
+            srv_nonce = None
+        finally:
+            srv.settimeout(10)
         now = datetime.now(timezone.utc).timestamp()
-        credential = crypto.sign_token({
+        claims = {
             "cid": args.cid,
             "client": args.client,
             "scopes": list(args.scope),
             "nonce": str(uuid.uuid4()),
             "nbf": now,
             "exp": now + 60,
-        }, client_key)
+        }
+        if args.kid:
+            claims["kid"] = args.kid
+        if srv_nonce:
+            claims["srv_nonce"] = srv_nonce
+        credential = crypto.sign_token(claims, client_key)
         srv.sendall(encode_message(AUTH, {"credential": credential}))
 
         resp = decode_message(rfile)
@@ -92,7 +110,14 @@ def main():
             print("error: capability token failed verification")
             return 1
 
-        srv.sendall(encode_message(CAPS, {"token": token, "id": "caps-1"}))
+        caps_payload = {"token": token, "id": "caps-1"}
+        if args.caps_query:
+            caps_payload["query"] = args.caps_query
+        if args.caps_tag:
+            caps_payload["tags"] = args.caps_tag
+        if args.caps_limit:
+            caps_payload["limit"] = args.caps_limit
+        srv.sendall(encode_message(CAPS, caps_payload))
         caps = decode_message(rfile)
         if caps["type"] != CAPS_RESULT or not caps["payload"].get("ok"):
             print("caps failed:", caps["payload"].get("error"))

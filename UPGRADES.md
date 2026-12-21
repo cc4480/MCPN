@@ -34,25 +34,47 @@ required. Full record in DECISIONS.md, normative text in SPEC.md.
 5. Native Python and TypeScript SDKs with examples, conformance
    suite, cross-language interop suite, version stamp 0.1.0.
 
-## Proposals, author decides
-5. Per-entry CAPS filtering. Today list holders see the full index.
-   Filtering by scope or action is a design choice with enumeration
-   tradeoffs.
-6. Custom action minting through AUTH. Today custom per-tool actions
-   need out-of-band minting because the grant filter allows only the
-   two tool scopes. Widening the filter changes the trust model.
-7. Key rotation and revocation story. clients.json edits work today.
-   A rotation protocol, expiry, and revocation list are design work.
-8. Rate limiting and connection limits on the reference server.
-   Good hardening, but defaults are policy, not bug fixes.
-9. Package registry publishing (PyPI, npm) and console entry points.
-   SDK package metadata exists; publishing is an author decision.
-10. CI workflow. Add after the repo home and license are settled.
-11. Restore the older auth, mint, and conformance suites. They failed
-    for environment and SDK reasons on the original tree too. Fixing
-    them is real work with its own receipt, not a release-day edit.
-12. Changelog and first tagged release. Version stamp 0.1.0 exists;
-    tagging is an author decision.
+## Panel pass, implemented 2026-12-21
+
+Carlos pasted a four-panel review; the safe pass landed in the public
+repo. Full record in DECISIONS.md, normative text in SPEC.md.
+
+1. Doc drift fixed: SECURITY.md and README.md reconciled to shipped
+   0.1.0, unofficial disclaimer on line 1, stateless-verification
+   wording corrected.
+2. Canonical JSON specified with a golden vector; identical signed
+   bytes proven Python/TypeScript, including Unicode escapes, nested
+   keys, and float spellings.
+3. Negotiated HELLO srv_nonce challenge, backward compatible.
+4. TypeScript strict schema subset plus validator hook; unsupported
+   keywords fail closed; negative interop cases both directions.
+5. Rate limit defaults: handshake timeout, connection cap, bounded
+   post-verify nonce cache, credential window at most 60 seconds,
+   per-IP/per-cid token buckets returning 429 rate_limited.
+6. Kid rotation and revocation: registry key lists with status,
+   signing kid with previous-key overlap, revoked jti/cid denial.
+7. CAPS filtering by visibility actions, same rule as TOOL_DEF, with
+   schema_digest, query, tags, limit, and cursor.
+8. Custom-action minting through AUTH under the scope grammar, no
+   wildcards, requested/registered/policy intersection.
+9. CI workflow runs all suites on Python 3.10/3.12 with Node 22.
+
+## Held and deferred, with traps labeled
+
+- PyPI/npm publishing and tagging: held until security contact, tag
+  decision, and CI green are settled. Publishing early locks in patch
+  churn.
+- Public security contact: author decision; SECURITY.md says so.
+- PC hash compare against the original working tree: still owed
+  before any finished-standard claim.
+- Online key-rotation/revocation distribution: registry edits only
+  today; a distribution protocol is design work.
+- Transport profiles beyond TCP (stdio, UDS), mcpn wrap command,
+  decorator API: adoption work, not in this pass.
+- Resources and prompts: reserved types and scopes only.
+- Restore the older auth, mint, and conformance suites: they failed
+  for environment and SDK reasons on the original tree too.
+- TypeScript TLS listener: terminate TLS in front outside loopback.
 
 ## Explicitly not proposed here
 

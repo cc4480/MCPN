@@ -9,6 +9,10 @@ import { loadPrivateKey, loadPublicKey, signToken, verifyToken } from "./crypto.
 export interface ClientOptions {
   host?: string; port?: number; cid?: string; client?: string;
   clientKey: string; serverPubkey: string; scopes?: string[];
+  kid?: string; srvNonceTimeoutMs?: number;
+}
+export interface CapsOptions {
+  query?: string; tags?: string[]; limit?: number; cursor?: string;
 }
 
 export class MCPNClient {
@@ -31,8 +35,16 @@ export class MCPNClient {
   private send(type: number, payload: Record<string, unknown>): void {
     this.sock!.write(encodeMessage(type, payload));
   }
-  private async next(): Promise<Message> {
-    while (this.queue.length === 0) await new Promise<void>((r) => { this.notify = r; });
+  private async next(timeoutMs?: number): Promise<Message> {
+    const deadline = timeoutMs === undefined ? Infinity : Date.now() + timeoutMs;
+    while (this.queue.length === 0) {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) throw new Error("timeout");
+      await new Promise<void>((r) => {
+        const timer = remaining === Infinity ? null : setTimeout(r, remaining);
+        this.notify = () => { if (timer) clearTimeout(timer); r(); };
+      });
+    }
     return this.queue.shift()!;
   }
   private async request(type: number, payload: Record<string, unknown>, expect: number): Promise<Record<string, unknown>> {
@@ -59,13 +71,25 @@ export class MCPNClient {
     const cid = this.opts.cid ?? "cli-demo";
     const client = this.opts.client ?? "mcpn-typescript-client";
     this.send(Msg.HELLO, { protocol: PROTOCOL_VERSION,
-                           features: ["auth_result", "correlation_id"],
+                           features: ["auth_result", "correlation_id", "srv_nonce"],
                            identity: { cid, client } });
+    let srvNonce: string | undefined;
+    try {
+      const challenge = await this.next(this.opts.srvNonceTimeoutMs ?? 1000);
+      if (challenge.type !== Msg.HELLO) throw new Error("unexpected message before AUTH");
+      srvNonce = challenge.payload.srv_nonce as string;
+    } catch (e) {
+      // Old servers ignore srv_nonce and send nothing; legacy fallback.
+      if ((e as Error).message !== "timeout") throw e;
+    }
     const now = Date.now() / 1000;
-    const credential = signToken({
+    const claims: Record<string, unknown> = {
       cid, client, scopes: this.opts.scopes ?? ["mcp:tools:list", "mcp:tools:invoke"],
       nonce: randomUUID(), nbf: now, exp: now + 60,
-    }, this.clientKey);
+    };
+    if (this.opts.kid) claims.kid = this.opts.kid;
+    if (srvNonce) claims.srv_nonce = srvNonce;
+    const credential = signToken(claims, this.clientKey);
     this.send(Msg.AUTH, { credential });
     const resp = await this.next();
     if (![Msg.AUTH, Msg.AUTH_RESULT].includes(resp.type as 2 | 11) || resp.payload.ok !== true) {
@@ -79,8 +103,13 @@ export class MCPNClient {
     if (!verifyToken(this.token, this.serverPub)) throw new Error("capability token failed verification");
     return this;
   }
-  async caps(): Promise<Record<string, unknown>> {
-    return (await this.request(Msg.CAPS, { token: this.token }, Msg.CAPS_RESULT)).tools as Record<string, unknown>;
+  async caps(opts: CapsOptions = {}): Promise<Record<string, unknown>> {
+    return (await this.capsPage(opts)).tools as Record<string, unknown>;
+  }
+  async capsPage(opts: CapsOptions = {}): Promise<Record<string, unknown>> {
+    const payload: Record<string, unknown> = { token: this.token };
+    for (const [k, v] of Object.entries(opts)) if (v !== undefined) payload[k] = v;
+    return this.request(Msg.CAPS, payload, Msg.CAPS_RESULT);
   }
   async toolDef(toolId: string): Promise<Record<string, unknown>> {
     return this.request(Msg.TOOL_DEF, { token: this.token, tool_id: toolId }, Msg.TOOL_DEF_RESULT);

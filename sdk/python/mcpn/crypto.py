@@ -4,7 +4,7 @@ Token format (JWT-like): base64url(payload) "." base64url(signature)
 
 - payload is compact JSON; signature is Ed25519 over the payload segment bytes.
 - sign_token: used by the client (credential) AND the server (capability token).
-- verify_token: checks signature, exp, and nbf; returns payload or None.
+- verify_token: checks signature, required exp, and nbf; returns payload or None.
 - peek_payload: reads the payload WITHOUT verification (used only to choose which
   public key to verify against - never for an authorization decision).
 """
@@ -17,6 +17,8 @@ from datetime import datetime, timezone
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.backends import default_backend
+
+from .protocol import canonical_json
 
 
 def b64url(data: bytes) -> str:
@@ -57,7 +59,7 @@ def public_pem(key) -> str:
 
 def sign_token(payload: dict, private_key) -> str:
     clean = {k: v for k, v in payload.items() if v is not None}
-    seg = b64url(json.dumps(clean, separators=(",", ":")).encode("ascii"))
+    seg = b64url(canonical_json(clean))
     sig = private_key.sign(seg.encode("ascii"))
     return seg + "." + b64url(sig)
 
@@ -80,10 +82,14 @@ def verify_token(token: str, public_key):
         payload = json.loads(b64url_decode(seg).decode("utf-8"))
     except (json.JSONDecodeError, UnicodeDecodeError, binascii.Error, ValueError):
         return None
-    now = datetime.now(timezone.utc).timestamp()
-    if payload.get("exp") is not None and payload["exp"] < now:
+    if not isinstance(payload, dict):
         return None
-    if payload.get("nbf") is not None and payload["nbf"] > now + 60:
+    now = datetime.now(timezone.utc).timestamp()
+    exp = payload.get("exp")
+    if not isinstance(exp, (int, float)) or isinstance(exp, bool) or exp < now:
+        return None
+    nbf = payload.get("nbf")
+    if nbf is not None and (not isinstance(nbf, (int, float)) or isinstance(nbf, bool) or nbf > now + 60):
         return None
     return payload
 

@@ -19,18 +19,22 @@ def main():
     ap.add_argument("--client", default="cli")
     ap.add_argument("--scope", action="append", default=[])
     ap.add_argument("--ttl", type=int, default=300)
+    ap.add_argument("--kid", default=None)
     args = ap.parse_args()
 
     key = crypto.load_private_key(args.issuer_key)
     now = datetime.now(timezone.utc).timestamp()
-    token = crypto.sign_token({
+    claims = {
         "cid": args.cid,
         "client": args.client,
         "scopes": list(args.scope) or ["mcp:tools:invoke"],
         "nonce": str(uuid.uuid4()),
         "nbf": now,
         "exp": now + args.ttl,
-    }, key)
+    }
+    if args.kid:
+        claims["kid"] = args.kid
+    token = crypto.sign_token(claims, key)
     print(token)
 
 

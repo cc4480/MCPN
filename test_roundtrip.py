@@ -44,7 +44,7 @@ def make_credential(key, cid="cli-demo", scopes=("mcp:tools:invoke",), nonce=Non
     now = datetime.now(timezone.utc).timestamp()
     return crypto.sign_token({
         "cid": cid, "client": "test", "scopes": list(scopes),
-        "nonce": nonce or str(uuid.uuid4()), "nbf": now, "exp": now + 120,
+        "nonce": nonce or str(uuid.uuid4()), "nbf": now, "exp": now + 60,
     }, key)
 
 
